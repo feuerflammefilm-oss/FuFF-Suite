@@ -14,9 +14,15 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR/ffmpeg"
 
 echo "==> Swift-Code kompilieren"
-swift build -c release --arch arm64 --arch x86_64
-BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
-lipo -info "$BIN_DIR/$EXE"
+# Je Architektur einzeln bauen und dann zusammenfügen
+# (der gemeinsame Mehr-Architektur-Build stolpert über das CLI-Ziel von WhisperKit)
+swift build -c release --arch arm64
+swift build -c release --arch x86_64
+BIN_DIR="$(swift build -c release --arch arm64 --show-bin-path)"
+BIN_X86="$(swift build -c release --arch x86_64 --show-bin-path)"
+mkdir -p "$BUILD_DIR/bin"
+lipo -create "$BIN_DIR/$EXE" "$BIN_X86/$EXE" -output "$BUILD_DIR/bin/$EXE"
+lipo -info "$BUILD_DIR/bin/$EXE"
 
 echo "==> FFmpeg herunterladen (statische Builds von ffmpeg.martin-riedl.de) – für FuFF Convert"
 for tool in ffmpeg ffprobe; do
@@ -32,7 +38,7 @@ done
 
 echo "==> App-Paket zusammenbauen"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/$EXE" "$APP/Contents/MacOS/$EXE"
+cp "$BUILD_DIR/bin/$EXE" "$APP/Contents/MacOS/$EXE"
 # Ressourcen-Bundles der Bibliotheken (z. B. WhisperKit) mitkopieren
 find "$BIN_DIR" -maxdepth 1 -name "*.bundle" -exec cp -R {} "$APP/Contents/Resources/" \;
 cp "$BUILD_DIR/ffmpeg/ffmpeg" "$BUILD_DIR/ffmpeg/ffprobe" "$APP/Contents/Resources/"
