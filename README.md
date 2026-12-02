@@ -1,0 +1,54 @@
+# FuFF Suite
+
+Alle FuFF-Werkzeuge für Filmproduktion in **einer** Mac-App. Links in der Werkzeugleiste wählt man das
+Werkzeug (oder mit ⌃⌘1 … ⌃⌘5), die Menüs passen sich an. Jedes Werkzeug behält seinen Stand, wenn man wechselt.
+
+| | Werkzeug | Was es macht |
+|---|---|---|
+| ⌃⌘1 | **Transcribe** | Audio und Video lokal transkribieren (Whisper), Sprecher erkennen, Untertitel, Übersetzung |
+| ⌃⌘2 | **Convert** | Audio und Video konvertieren (FFmpeg), Proxys, Presets, Warteschlange |
+| ⌃⌘3 | **Schnittliste** | Aus der EDL die ORF-Ausschnitt-Erfassung (Excel) |
+| ⌃⌘4 | **Insertliste** | Namens-, Titel- und Ortseinblendungen mit Timecode (Word), Rückmeldung der Redaktion |
+| ⌃⌘5 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
+
+Die **Dialogliste** kommt als nächstes Werkzeug dazu.
+
+Voraussetzung: Mac mit Apple Silicon und macOS 26 (Tahoe).
+
+## Installieren
+
+1. Unter **Releases → „latest“** `FuFF-Suite.zip` herunterladen.
+2. Entpacken und **FuFF Suite.app** in **Programme** ziehen.
+3. Erster Start: **Rechtsklick → Öffnen**, oder **Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“**.
+
+Transkripte, Sicherungen und gemerkte Daten liegen weiter an denselben Stellen wie bei den Einzel-Apps
+(`~/Library/Application Support/…`), die Suite findet sie also wieder.
+
+## Aufbau
+
+```
+Sources/
+  FuFFSuite/          die App: Fenster, Werkzeugleiste, Menüs
+  TranscribeTool/     FuFF Transcribe   (WhisperKit, SpeakerKit)
+  ConvertTool/        FuFF Convert      (FFmpeg liegt im App-Paket)
+  SchnittlisteTool/   FuFF Schnittliste
+  InsertlisteTool/    FuFF Insertliste
+  AKMListeTool/       FuFF AKM-Liste    (ORF-Vorlage liegt im App-Paket)
+Resources/            Info.plist, App-Icon, Werkzeug-Icons, ORF-Vorlage
+Tests/                Testdaten und Prüfskripte für die Selbsttests beim Bauen
+```
+
+Jedes Werkzeug ist eine eigene Bibliothek mit einer kleinen `Module.swift`: Sie liefert die Ansicht und die
+Menüeinträge an die Suite.
+
+## Bauen
+
+Jeder Push baut die App per GitHub Actions (`scripts/build_app.sh`) und prüft sie mit Selbsttests
+(AKM-Liste und Insertliste über die Kommandozeile). Der Stand auf `main` wird als Release „latest“ veröffentlicht.
+
+Kommandozeile der fertigen App (für die Tests):
+
+```
+"FuFF Suite.app/Contents/MacOS/FuFFSuite" akm --cli --edl film.edl --tracks A1,A2 --out akm.xlsx
+"FuFF Suite.app/Contents/MacOS/FuFFSuite" insertliste --cli --projekt liste.fuffinsert --out liste.docx
+```

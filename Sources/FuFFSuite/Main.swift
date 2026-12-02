@@ -1,0 +1,37 @@
+import AppKit
+import SwiftUI
+import AKMListeTool
+import InsertlisteTool
+
+/// Einstieg: Kommandozeile für die Selbsttests beim Bauen, sonst die App.
+///
+///     "FuFF Suite" akm --cli …            (wie früher AKMListe --cli …)
+///     "FuFF Suite" akm --suche "…"
+///     "FuFF Suite" insertliste --cli …    (wie früher Insertliste --cli …)
+@main
+enum Entry {
+    static func main() {
+        let args = CommandLine.arguments
+        if args.count > 1 {
+            let rest = [args[0]] + args.dropFirst(2)
+            switch args[1] {
+            case "akm":
+                if AKMListeModule.runCLI(rest) { return }
+            case "insertliste":
+                if InsertlisteModule.runCLI(rest) { return }
+            default:
+                break
+            }
+        }
+        SuiteApp.main()
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}

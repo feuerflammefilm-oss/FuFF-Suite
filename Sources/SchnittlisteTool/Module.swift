@@ -1,0 +1,130 @@
+import AppKit
+import SwiftUI
+
+/// FuFF Schnittliste als Werkzeug der FuFF Suite.
+@MainActor
+public final class SchnittlisteModule: ObservableObject {
+    let store = ProjectStore()
+
+    public init() {}
+
+    /// Nur wenn die Schnittliste vorne ist, gehören ihr die Pfeiltasten.
+    public var isActive: Bool {
+        get { store.isActive }
+        set { store.isActive = newValue }
+    }
+
+    public var view: some View {
+        MainView()
+            .environmentObject(store)
+    }
+
+    public var newItemCommands: some View { NewItemCommands(store: store) }
+    public var saveItemCommands: some View { SaveItemCommands(store: store) }
+    public var playbackMenu: some View { PlaybackMenu(store: store) }
+    public var rowsMenu: some View { RowsMenu(store: store) }
+}
+
+private struct NewItemCommands: View {
+    @ObservedObject var store: ProjectStore
+
+    var body: some View {
+        Button("Neue Schnittliste") { store.newProject() }
+            .keyboardShortcut("n")
+        Button("Öffnen …") { store.open() }
+            .keyboardShortcut("o")
+        Divider()
+        Button("Film laden …") { store.chooseFilm() }
+            .keyboardShortcut("l")
+        Button("EDL laden …") { store.chooseEDLs() }
+            .keyboardShortcut("i")
+        Button("Produktionsdaten importieren …") { store.chooseProduction() }
+            .keyboardShortcut("p", modifiers: [.command, .shift])
+    }
+}
+
+private struct SaveItemCommands: View {
+    @ObservedObject var store: ProjectStore
+
+    var body: some View {
+        Button("Sichern") { store.save() }
+            .keyboardShortcut("s")
+        Button("Sichern unter …") { store.save(as: true) }
+            .keyboardShortcut("s", modifiers: [.command, .shift])
+        Divider()
+        Button("Als Excel exportieren …") { store.exportExcel() }
+            .keyboardShortcut("e")
+            .disabled(store.project.rows.isEmpty)
+    }
+}
+
+private struct PlaybackMenu: View {
+    @ObservedObject var store: ProjectStore
+
+    var body: some View {
+        Button("Abspielen / Anhalten") { store.player.togglePlay() }
+            .keyboardShortcut(.space, modifiers: .option)
+        Divider()
+        Button("1 s zurück (←)") { store.player.step(seconds: -1) }
+            .keyboardShortcut(.leftArrow, modifiers: .option)
+        Button("1 s vor (→)") { store.player.step(seconds: 1) }
+            .keyboardShortcut(.rightArrow, modifiers: .option)
+        Button("5 s zurück (↑)") { store.player.step(seconds: -5) }
+            .keyboardShortcut(.upArrow, modifiers: .option)
+        Button("5 s vor (↓)") { store.player.step(seconds: 5) }
+            .keyboardShortcut(.downArrow, modifiers: .option)
+        Button("1 Bild zurück") { store.player.step(seconds: -1 / Double(store.project.fps)) }
+            .keyboardShortcut(.leftArrow, modifiers: [.option, .shift])
+        Button("1 Bild vor") { store.player.step(seconds: 1 / Double(store.project.fps)) }
+            .keyboardShortcut(.rightArrow, modifiers: [.option, .shift])
+        Divider()
+        Button("Tempo 1×") { store.player.speed = 1 }
+            .keyboardShortcut("1", modifiers: .option)
+        Button("Tempo 1,5×") { store.player.speed = 1.5 }
+            .keyboardShortcut("2", modifiers: .option)
+        Button("Tempo 2×") { store.player.speed = 2 }
+            .keyboardShortcut("3", modifiers: .option)
+    }
+}
+
+private struct RowsMenu: View {
+    @ObservedObject var store: ProjectStore
+
+    var body: some View {
+        Button("Schnitt hier") { store.cutHere() }
+            .keyboardShortcut(.return, modifiers: .command)
+        Button("Letzten Schnitt 1 Bild früher") { store.nudgeCut(frames: -1) }
+            .keyboardShortcut(.leftArrow, modifiers: .control)
+        Button("Letzten Schnitt 1 Bild später") { store.nudgeCut(frames: 1) }
+            .keyboardShortcut(.rightArrow, modifiers: .control)
+        Button("Letzten Schnitt 1 s früher") { store.nudgeCut(frames: -store.project.fps) }
+            .keyboardShortcut(.leftArrow, modifiers: [.control, .shift])
+        Button("Letzten Schnitt 1 s später") { store.nudgeCut(frames: store.project.fps) }
+            .keyboardShortcut(.rightArrow, modifiers: [.control, .shift])
+        Divider()
+        Button("OT einsetzen") { store.insertOT() }
+            .keyboardShortcut("o", modifiers: .control)
+        Button("Wie vorige Zeile") { store.copyPrevious() }
+            .keyboardShortcut("d")
+        Menu("Quelle") {
+            ForEach(Array(store.project.categories.prefix(9).enumerated()), id: \.offset) { i, c in
+                Button("V\(c.track) · \(c.name)") { store.setQuelle(i) }
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .control)
+            }
+        }
+        Divider()
+        Button("Zusammenfassen") { store.mergeSelection() }
+            .keyboardShortcut("j")
+            .disabled(store.selection.count < 2)
+        Button("An EDL-Schnitten teilen") { store.splitSelection() }
+            .keyboardShortcut("j", modifiers: [.command, .shift])
+            .disabled(store.selection.isEmpty)
+        Button("Wo die Quelle wechselt trennen") { store.splitBySource(all: store.selection.isEmpty) }
+            .help("z. B. einen Archivschnitt mitten in einer Szene als eigene Zeile herausnehmen")
+        Button("Zeile löschen") { store.removeSelection() }
+            .disabled(store.selection.isEmpty)
+        Divider()
+        Button("Spuren & Regeln …") { store.showSettings = true }
+            .keyboardShortcut(",", modifiers: [.command, .option])
+    }
+}

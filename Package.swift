@@ -1,0 +1,33 @@
+// swift-tools-version:6.2
+import PackageDescription
+
+/// FuFF Suite: eine App mit allen FuFF-Werkzeugen.
+/// Jedes Werkzeug ist eine eigene Bibliothek (Sources/<Name>Tool), die App (Sources/FuFFSuite) setzt sie zusammen.
+let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
+
+let package = Package(
+    name: "FuFFSuite",
+    platforms: [.macOS(.v26)],
+    dependencies: [
+        .package(url: "https://github.com/argmaxinc/argmax-oss-swift.git", from: "1.1.0")
+    ],
+    targets: [
+        .executableTarget(
+            name: "FuFFSuite",
+            dependencies: ["TranscribeTool", "ConvertTool", "SchnittlisteTool", "InsertlisteTool", "AKMListeTool"],
+            swiftSettings: v5
+        ),
+        .target(
+            name: "TranscribeTool",
+            dependencies: [
+                .product(name: "WhisperKit", package: "argmax-oss-swift"),
+                .product(name: "SpeakerKit", package: "argmax-oss-swift"),
+            ],
+            swiftSettings: v5
+        ),
+        .target(name: "ConvertTool", swiftSettings: v5),
+        .target(name: "SchnittlisteTool", swiftSettings: v5),
+        .target(name: "InsertlisteTool", swiftSettings: v5),
+        .target(name: "AKMListeTool", swiftSettings: v5),
+    ]
+)

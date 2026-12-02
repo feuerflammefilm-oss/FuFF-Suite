@@ -1,0 +1,115 @@
+name: App bauen
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26     # Apple Silicon – die Selbsttests starten die fertige App direkt
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Xcode 26 auswählen
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+          sw_vers
+
+      - name: App bauen
+        run: VERSION="0.1.${{ github.run_number }}" scripts/build_app.sh
+
+      - name: Kurztest FFmpeg (Convert)
+        run: |
+          "build/FuFF Suite.app/Contents/Resources/ffmpeg" -hide_banner -encoders \
+            | grep -E "libmp3lame|prores_ks|h264_videotoolbox|hevc_videotoolbox|dnxhd"
+
+      - name: Selbsttest AKM-Liste (EDL → ORF-AKM-Liste)
+        run: |
+          APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"
+          F=Tests/AKMListe/fixtures
+          python3 -m pip install --quiet --break-system-packages openpyxl python-docx \
+            || python3 -m pip install --quiet openpyxl python-docx
+          "$APP" akm --cli --edl $F/musik_synthetisch.edl --tracks A1,A2 --rate 25 \
+            --produktion $F/produktion_test.fuffprod --out build/test_akm.xlsx
+          "$APP" akm --cli --edl $F/musik_viele.edl --tracks A1,A2 --rate 25 \
+            --produktion $F/produktion_test.fuffprod --out build/test_akm_viele.xlsx
+          "$APP" akm --cli --edl $F/musik_bibliothek.edl --tracks A1,A2 --rate 25 --ausschliessen "RFA FX3 0070" \
+            --produktion $F/produktion_test.fuffprod --speichern build/test.fuffakm --out build/test_akm_bibliothek.xlsx
+          # Rundlauf: gesicherte Liste neu öffnen und wieder exportieren – muss gleich sein
+          "$APP" akm --cli --projekt build/test.fuffakm --out build/test_akm_projekt.xlsx
+          # Löschen: Werk entfernen, sichern, wieder öffnen – darf nicht zurückkommen
+          "$APP" akm --cli --edl $F/musik_bibliothek.edl --tracks A1,A2 --rate 25 \
+            --ausschliessen "RFA FX3 0070" --loeschen "NILS FRAHM - AMBRE" \
+            --produktion $F/produktion_test.fuffprod \
+            --speichern build/test_geloescht.fuffakm --out build/test_akm_geloescht.xlsx
+          "$APP" akm --cli --projekt build/test_geloescht.fuffakm --out build/test_akm_geloescht2.xlsx
+          python3 Tests/AKMListe/check_xlsx.py build/test_akm_geloescht.xlsx geloescht
+          python3 Tests/AKMListe/check_xlsx.py build/test_akm_geloescht2.xlsx geloescht
+          python3 Tests/AKMListe/check_xlsx.py build/test_akm.xlsx klein
+          python3 Tests/AKMListe/check_xlsx.py build/test_akm_bibliothek.xlsx bibliothek
+          python3 Tests/AKMListe/check_xlsx.py build/test_akm_projekt.xlsx bibliothek
+          python3 Tests/AKMListe/check_xlsx.py build/test_akm_viele.xlsx viele
+
+      - name: Suchtest MusicBrainz (echte Abfrage)
+        run: |
+          APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"
+          for q in "NICK CAVE & THE BAD SEEDS - RED RIGHT HAND" \
+                   "THE GRAND BUDAPEST HOTEL - NIGHT TRAIN TO NEBELSBAD - ALEXANDRE DESPLAT" \
+                   "CYMANDE GETTING IT BACK 1972"; do
+            set +e; "$APP" akm --suche "$q"; rc=$?; set -e
+            if [ $rc -eq 3 ]; then echo "::error::Kein Treffer für: $q"; exit 1; fi
+            if [ $rc -eq 4 ]; then echo "::warning::MusicBrainz nicht erreichbar – Suchtest übersprungen"; fi
+            if [ $rc -ne 0 ] && [ $rc -ne 4 ]; then echo "::error::Absturz bei: $q (Code $rc)"; exit 1; fi
+          done
+
+      - name: Selbsttest Insertliste (EDL + Transkript + Einträge → Word, Sichern/Öffnen)
+        run: |
+          APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"
+          F=Tests/Insertliste/fixtures
+          "$APP" insertliste --cli --produktion $F/produktion_test.fuffprod --edl $F/test.edl --transkript $F/transkript_funktion.csv \
+            --titel "100000|Die Inventur|Ein Film von Testautor" \
+            --ort "10:00:20|Wien|Naturhistorisches Museum" \
+            --person "1:05|Erika Beispiel||Schreibweise prüfen" \
+            --credit "10:00:05|Ein Film von|Testautor" \
+            --abspann "Kamera: Kim Beispiel, Alex Test" --abspann "Ton: Sam Muster" --abspann "Redaktion ORF: Maria Muster" \
+            --abspann-tc "10:01:30" \
+            --speichern build/test.fuffinsert --out build/test_insertliste.docx
+          python3 Tests/Insertliste/check_docx.py build/test_insertliste.docx
+          # Rundlauf: gesicherte Liste wieder öffnen und exportieren
+          "$APP" insertliste --cli --projekt build/test.fuffinsert --out build/test_projekt.docx
+          python3 Tests/Insertliste/check_docx.py build/test_projekt.docx
+          # Rückmeldung der Redaktion: geänderte Word-Datei wieder einlesen
+          python3 Tests/Insertliste/redaktion_aendert.py build/test_insertliste.docx build/test_redaktion.docx
+          "$APP" insertliste --cli --projekt build/test.fuffinsert --rueckmeldung build/test_redaktion.docx \
+            --speichern build/test_nach.fuffinsert --out build/test_nach.docx | tee build/rueck.log
+          grep -q "Anna Hubert.*Redaktion: Name: „Anna Huber“ → „Anna Hubert“" build/rueck.log
+          grep -q "John Smith.Kurator, Naturhistorisches Museum.*Redaktion: Funktion" build/rueck.log
+          grep -q "10:01:20.Ort.Graz.*Neu in der Rückmeldung" build/rueck.log
+          grep -q "Ton: Sam Muster, Lu Neu" build/rueck.log
+          grep -q "Abspann geändert" build/rueck.log
+          grep -q "2 Einträge geändert · 1 neu" build/rueck.log
+
+      - name: Als Download speichern
+        uses: actions/upload-artifact@v5
+        with:
+          name: FuFF-Suite
+          path: |
+            build/FuFF-Suite.zip
+            build/test_akm.xlsx
+            build/test_insertliste.docx
+
+      # Nur der Stand auf main wird als "Neueste Version" veröffentlicht.
+      - name: Release "Neueste Version" aktualisieren
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/FuFF-Suite.zip \
+            --title "FuFF Suite – neueste Version (Build ${{ github.run_number }})" \
+            --notes "Automatisch gebaut aus dem aktuellen Stand. ZIP laden, entpacken, App in den Programme-Ordner ziehen. Braucht einen Mac mit Apple Silicon und macOS 26."
