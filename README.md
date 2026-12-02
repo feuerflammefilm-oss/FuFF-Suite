@@ -12,7 +12,10 @@ Werkzeug (oder mit ⌃⌘1 … ⌃⌘6), die Menüs passen sich an. Jedes Werkze
 | ⌃⌘5 | **Dialogliste** | Text- und Dialogliste (Word) aus Transkript, EDL und Insertliste; Bauchbinden im Film lesen |
 | ⌃⌘6 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
 
-Voraussetzung: Mac mit Apple Silicon und macOS 26 (Tahoe).
+Voraussetzung: macOS 14 (Sonoma) oder neuer, Apple Silicon oder Intel.
+Zwei Funktionen von Transcribe hängen an neueren Apple-Diensten und erscheinen erst dort:
+**Übersetzen** ab macOS 15 (Sequoia), **Zusammenfassen** ab macOS 26 (Tahoe) mit Apple Intelligence.
+Transkribieren auf Intel-Macs geht, ist aber deutlich langsamer als auf Apple Silicon.
 
 ## Installieren
 

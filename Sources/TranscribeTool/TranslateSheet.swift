@@ -3,6 +3,7 @@ import Translation
 
 /// Übersetzt ein Transkript mit Apples eingebauter Übersetzung (läuft lokal auf dem Mac).
 /// Das Ergebnis wird als neues Transkript gespeichert – mit denselben Zeiten, also auch als Untertitel exportierbar.
+@available(macOS 15, *)
 struct TranslateSheet: View {
     let transcript: Transcript
     @EnvironmentObject var store: Store

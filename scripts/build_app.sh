@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baut "FuFF Suite.app" (Apple Silicon) inkl. FFmpeg und ORF-Vorlagen.
+# Baut "FuFF Suite.app" (Universal: Apple Silicon + Intel, ab macOS 14) inkl. FFmpeg und ORF-Vorlagen.
 # Läuft auf GitHub Actions (macOS mit Xcode 26). Lokal geht es genauso, wenn Xcode 26 installiert ist.
 set -euo pipefail
 
@@ -14,14 +14,19 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR/ffmpeg"
 
 echo "==> Swift-Code kompilieren"
-swift build -c release --arch arm64
-BIN_DIR="$(swift build -c release --arch arm64 --show-bin-path)"
+swift build -c release --arch arm64 --arch x86_64
+BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+lipo -info "$BIN_DIR/$EXE"
 
 echo "==> FFmpeg herunterladen (statische Builds von ffmpeg.martin-riedl.de) – für FuFF Convert"
 for tool in ffmpeg ffprobe; do
-  curl -fsSL --retry 4 -o "$BUILD_DIR/ffmpeg/$tool.zip" \
-    "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/$tool.zip"
-  unzip -o -q "$BUILD_DIR/ffmpeg/$tool.zip" -d "$BUILD_DIR/ffmpeg"
+  for arch in arm64 amd64; do
+    curl -fsSL --retry 4 -o "$BUILD_DIR/ffmpeg/$tool-$arch.zip" \
+      "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$arch/release/$tool.zip"
+    mkdir -p "$BUILD_DIR/ffmpeg/$arch"
+    unzip -o -q "$BUILD_DIR/ffmpeg/$tool-$arch.zip" -d "$BUILD_DIR/ffmpeg/$arch"
+  done
+  lipo -create "$BUILD_DIR/ffmpeg/arm64/$tool" "$BUILD_DIR/ffmpeg/amd64/$tool" -output "$BUILD_DIR/ffmpeg/$tool"
   chmod +x "$BUILD_DIR/ffmpeg/$tool"
 done
 

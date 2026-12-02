@@ -72,9 +72,10 @@ extension SpeakerSetting {
     }
 }
 
-/// Farben für Sprecher/innen und Overvoices – gut lesbar auf weißem Papier, auch im Ausdruck unterscheidbar.
+/// Dezente Hintergrundfarben für Sprecher/innen und Overvoices (feste Reihenfolge:
+/// Blau, Rot, Grün, Lila, Orange, dann Türkis, Braun, Rosa) – Schrift bleibt schwarz.
 enum StimmFarben {
-    static let palette = ["1F5FBF", "C0392B", "2E7D32", "7B1FA2", "D35400", "00838F", "6D4C41", "AD1457"]
+    static let palette = ["DCE9F8", "F8DEDE", "DFF1E0", "ECE0F5", "FCE8D4", "D9F0F2", "EEE6DF", "F8DFEC"]
 
     /// Stimmen in der Reihenfolge ihres ersten Auftretens → Farbe (Hex ohne #).
     /// Gefärbt wird erst ab zwei Stimmen oder sobald eine Overvoice vorkommt.

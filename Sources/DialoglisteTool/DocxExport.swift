@@ -5,23 +5,24 @@ import Foundation
 /// A4, Calibri 12, Kopf (Titel, „Text & Dialogliste“, Autor, Sprecher/in, Länge), dann Tabelle
 /// links Zeit (MM:SS) + Name/Funktion, rechts Text. OFF-Text fett, O-Ton kursiv,
 /// fremdsprachiger O-Ton: Original kursiv, darunter die Übersetzung.
-/// Mehrere Sprecher/innen bzw. Overvoices: Name links, Text in der Farbe der Stimme, Legende im Kopf.
+/// Mehrere Sprecher/innen bzw. Overvoices: Name links, Textspalte dezent in der Farbe der Stimme hinterlegt, Legende im Kopf.
 enum DocxExport {
     static func x(_ s: String) -> String {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
     }
 
-    static func run(_ text: String, bold: Bool = false, italic: Bool = false, color: String? = nil) -> String {
+    static func run(_ text: String, bold: Bool = false, italic: Bool = false, shade: String? = nil) -> String {
         var pr = ""
         if bold { pr += "<w:b/>" }
         if italic { pr += "<w:i/>" }
-        if let color { pr += "<w:color w:val=\"\(color)\"/>" }
+        if let shade { pr += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\(shade)\"/>" }
         return "<w:r>\(pr.isEmpty ? "" : "<w:rPr>\(pr)</w:rPr>")<w:t xml:space=\"preserve\">\(x(text))</w:t></w:r>"
     }
 
-    static func para(_ runs: String, after: Int = 120) -> String {
-        "<w:p><w:pPr><w:spacing w:after=\"\(after)\"/></w:pPr>\(runs)</w:p>"
+    static func para(_ runs: String, after: Int = 120, shade: String? = nil) -> String {
+        let shd = shade.map { "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\($0)\"/>" } ?? ""
+        return "<w:p><w:pPr>\(shd)<w:spacing w:after=\"\(after)\"/></w:pPr>\(runs)</w:p>"
     }
 
     static func lengthLabel(_ seconds: Double) -> String {
@@ -47,7 +48,7 @@ enum DocxExport {
             var legende = run("Stimmen: ")
             for (i, s) in seen.enumerated() {
                 let rolle = blocks.contains { $0.stimme == s && $0.art == .sprecher } ? "OFF" : "Overvoice"
-                legende += (i > 0 ? run(" · ") : "") + run("■ \(s)", bold: true, color: farben[s]) + run(" (\(rolle))")
+                legende += (i > 0 ? run(" · ") : "") + run(" \(s) ", bold: true, shade: farben[s]) + run(" (\(rolle))")
             }
             body += para(legende)
         }
@@ -68,23 +69,26 @@ enum DocxExport {
             if b.art == .oton {
                 let lines = b.ohneName ? [] : (b.name.isEmpty ? [b.speaker] : [b.name, b.funktion])   // ohne Person: Stimme aus Transcribe
                 for l in lines where !l.isEmpty { left += "<w:r><w:br/></w:r>" + run(l) }
-                if b.fremd, !b.stimme.isEmpty { left += "<w:r><w:br/></w:r>" + run("OV: \(b.stimme)", color: farbe) }
+                if b.fremd, !b.stimme.isEmpty { left += "<w:r><w:br/></w:r>" + run("OV: \(b.stimme)") }
             } else if !b.stimme.isEmpty {
-                left += "<w:r><w:br/></w:r>" + run(b.stimme, bold: true, color: farbe)
+                left += "<w:r><w:br/></w:r>" + run(b.stimme, bold: true)
             }
+            // Hintergrund der Textspalte in der Farbe der Stimme: OFF-Text ganze Zelle, Overvoice nur die Übersetzung
+            var zelle = ""
             var right = ""
             if b.art == .sprecher {
-                right = para(run(b.text, bold: true, color: farbe))
+                right = para(run(b.text, bold: true))
+                if let farbe { zelle = "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\(farbe)\"/>" }
             } else if b.fremd {
                 right = para(run(b.text, italic: true))
-                    + para(run(b.uebersetzung.isEmpty ? "[Übersetzung fehlt]" : b.uebersetzung, color: farbe))
+                    + para(run(b.uebersetzung.isEmpty ? "[Übersetzung fehlt]" : b.uebersetzung), shade: farbe)
             } else {
                 right = para(run(b.text, italic: true))
             }
             tbl += """
             <w:tr><w:trPr><w:cantSplit/></w:trPr>\
             <w:tc><w:tcPr><w:tcW w:w="2662" w:type="dxa"/></w:tcPr>\(para(left))</w:tc>\
-            <w:tc><w:tcPr><w:tcW w:w="6959" w:type="dxa"/></w:tcPr>\(right)</w:tc></w:tr>
+            <w:tc><w:tcPr><w:tcW w:w="6959" w:type="dxa"/>\(zelle)</w:tcPr>\(right)</w:tc></w:tr>
             """
         }
         tbl += "</w:tbl>"

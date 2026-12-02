@@ -7,7 +7,7 @@ let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 
 let package = Package(
     name: "FuFFSuite",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v14)],     // Sonoma (2023); Übersetzen ab 15, Zusammenfassen ab 26
     dependencies: [
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift.git", from: "1.1.0")
     ],

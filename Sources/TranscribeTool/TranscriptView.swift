@@ -93,7 +93,17 @@ struct TranscriptView: View {
         .toolbar { toolbar }
         .searchable(text: $search, placement: .toolbar, prompt: "Im Transkript suchen")
         .sheet(isPresented: $showTranslate) {
-            TranslateSheet(transcript: t)
+            if #available(macOS 15, *) {
+                TranslateSheet(transcript: t)
+            } else {
+                VStack(spacing: 12) {
+                    Text("Übersetzen braucht macOS 15 (Sequoia) oder neuer.").font(.headline)
+                    Text("Apples eingebaute Übersetzung gibt es erst ab dieser Version. Transkribieren, Sprecher und Export funktionieren trotzdem.")
+                        .foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 360)
+                    Button("OK") { showTranslate = false }.keyboardShortcut(.defaultAction)
+                }
+                .padding(24)
+            }
         }
     }
 
@@ -266,6 +276,10 @@ struct TranscriptView: View {
     }
 
     private func summarize() {
+        guard #available(macOS 26, *) else {
+            summaryError = "Zusammenfassen braucht macOS 26 (Tahoe) mit Apple Intelligence. Alles andere funktioniert auch ohne."
+            return
+        }
         if let msg = Summarizer.availabilityMessage {
             summaryError = msg
             return

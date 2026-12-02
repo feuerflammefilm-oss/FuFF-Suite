@@ -1,7 +1,8 @@
 import Foundation
 import FoundationModels
 
-/// Zusammenfassung mit Apples KI direkt auf dem Mac (Apple Intelligence).
+/// Zusammenfassung mit Apples KI direkt auf dem Mac (Apple Intelligence) – erst ab macOS 26.
+@available(macOS 26, *)
 enum Summarizer {
     static var availabilityMessage: String? {
         switch SystemLanguageModel.default.availability {

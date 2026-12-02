@@ -155,7 +155,7 @@ jobs:
           sys.exit(0 if ok else 1)
           PY
 
-      - name: Selbsttest Dialogliste – Sprecherin und Overvoice in Farbe
+      - name: Selbsttest Dialogliste – Sprecherin und Overvoice farbig hinterlegt
         run: |
           APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"
           F=Tests/Dialogliste/fixtures
@@ -167,14 +167,19 @@ jobs:
           import docx, sys
           d = docx.Document("build/dl_stimmen.docx")
           rows = d.tables[0].rows
-          def farbe(run): return str(run.font.color.rgb) if run.font.color and run.font.color.rgb else None
+          def fill(el):
+              x = el.xml
+              return x.split('w:fill="')[1].split('"')[0] if 'w:fill="' in x else None
           fails = []
           if rows[0].cells[0].text != "00:00\nMaria Muster": fails.append(f"OFF links: {rows[0].cells[0].text!r}")
           off = [r for r in rows[0].cells[1].paragraphs[0].runs if r.text.strip()]
-          if not all(r.bold and farbe(r) == "1F5FBF" for r in off): fails.append("OFF-Text nicht fett in Blau")
+          if not all(r.bold and r.font.color.rgb is None for r in off): fails.append("OFF-Text nicht fett in Schwarz")
+          if fill(rows[0].cells[1]._tc.tcPr) != "DCE9F8": fails.append("OFF-Zelle nicht blau hinterlegt")
+          if fill(rows[1].cells[1]._tc.tcPr) is not None: fails.append("O-Ton-Zelle soll nicht hinterlegt sein")
           if not rows[4].cells[0].text.endswith("OV: Max Stimme"): fails.append(f"Overvoice links: {rows[4].cells[0].text!r}")
           ps = [p for p in rows[4].cells[1].paragraphs if p.text.strip()]
-          if not all(farbe(r) == "C0392B" for r in ps[-1].runs if r.text.strip()): fails.append("Übersetzung nicht in Overvoice-Farbe")
+          if fill(ps[-1]._p.pPr) != "F8DEDE": fails.append("Übersetzung nicht rot hinterlegt")
+          if fill(ps[0]._p.pPr) is not None: fails.append("Original soll nicht hinterlegt sein")
           if not any(p.text.startswith("Stimmen:") and "Maria Muster" in p.text and "Max Stimme" in p.text for p in d.paragraphs):
               fails.append("Legende fehlt")
           print("Stimmen:", "OK" if not fails else fails)
@@ -200,4 +205,4 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest build/FuFF-Suite.zip \
             --title "FuFF Suite – neueste Version (Build ${{ github.run_number }})" \
-            --notes "Automatisch gebaut aus dem aktuellen Stand. ZIP laden, entpacken, App in den Programme-Ordner ziehen. Braucht einen Mac mit Apple Silicon und macOS 26."
+            --notes "Automatisch gebaut aus dem aktuellen Stand. ZIP laden, entpacken, App in den Programme-Ordner ziehen. Läuft ab macOS 14 (Sonoma) auf Apple Silicon und Intel."
