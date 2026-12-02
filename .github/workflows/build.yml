@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26     # Apple Silicon – die Selbsttests starten die fertige App direkt
+    runs-on: macos-26-intel   # Universal-App; die Selbsttests laufen hier mit dem Intel-Teil (Apple-Silicon-Rechner sind bei GitHub oft knapp)
     steps:
       - uses: actions/checkout@v5
 
