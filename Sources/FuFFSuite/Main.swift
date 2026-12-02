@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import AKMListeTool
+import DialoglisteTool
 import InsertlisteTool
 
 /// Einstieg: Kommandozeile für die Selbsttests beim Bauen, sonst die App.
@@ -8,6 +9,7 @@ import InsertlisteTool
 ///     "FuFF Suite" akm --cli …            (wie früher AKMListe --cli …)
 ///     "FuFF Suite" akm --suche "…"
 ///     "FuFF Suite" insertliste --cli …    (wie früher Insertliste --cli …)
+///     "FuFF Suite" dialogliste --cli …    (wie früher Dialogliste --cli …)
 @main
 enum Entry {
     static func main() {
@@ -19,6 +21,8 @@ enum Entry {
                 if AKMListeModule.runCLI(rest) { return }
             case "insertliste":
                 if InsertlisteModule.runCLI(rest) { return }
+            case "dialogliste":
+                if DialoglisteModule.runCLI(rest) { return }
             default:
                 break
             }

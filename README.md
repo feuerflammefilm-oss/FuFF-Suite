@@ -1,7 +1,7 @@
 # FuFF Suite
 
 Alle FuFF-Werkzeuge für Filmproduktion in **einer** Mac-App. Links in der Werkzeugleiste wählt man das
-Werkzeug (oder mit ⌃⌘1 … ⌃⌘5), die Menüs passen sich an. Jedes Werkzeug behält seinen Stand, wenn man wechselt.
+Werkzeug (oder mit ⌃⌘1 … ⌃⌘6), die Menüs passen sich an. Jedes Werkzeug behält seinen Stand, wenn man wechselt.
 
 | | Werkzeug | Was es macht |
 |---|---|---|
@@ -9,9 +9,8 @@ Werkzeug (oder mit ⌃⌘1 … ⌃⌘5), die Menüs passen sich an. Jedes Werkze
 | ⌃⌘2 | **Convert** | Audio und Video konvertieren (FFmpeg), Proxys, Presets, Warteschlange |
 | ⌃⌘3 | **Schnittliste** | Aus der EDL die ORF-Ausschnitt-Erfassung (Excel) |
 | ⌃⌘4 | **Insertliste** | Namens-, Titel- und Ortseinblendungen mit Timecode (Word), Rückmeldung der Redaktion |
-| ⌃⌘5 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
-
-Die **Dialogliste** kommt als nächstes Werkzeug dazu.
+| ⌃⌘5 | **Dialogliste** | Text- und Dialogliste (Word) aus Transkript, EDL und Insertliste; Bauchbinden im Film lesen |
+| ⌃⌘6 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
 
 Voraussetzung: Mac mit Apple Silicon und macOS 26 (Tahoe).
 
@@ -33,6 +32,8 @@ Sources/
   ConvertTool/        FuFF Convert      (FFmpeg liegt im App-Paket)
   SchnittlisteTool/   FuFF Schnittliste
   InsertlisteTool/    FuFF Insertliste
+  DialoglisteTool/    FuFF Dialogliste
+  FuFFCore/           gemeinsam: EDL, Bildraten, Timecode, Produktionsdaten
   AKMListeTool/       FuFF AKM-Liste    (ORF-Vorlage liegt im App-Paket)
 Resources/            Info.plist, App-Icon, Werkzeug-Icons, ORF-Vorlage
 Tests/                Testdaten und Prüfskripte für die Selbsttests beim Bauen
@@ -44,7 +45,7 @@ Menüeinträge an die Suite.
 ## Bauen
 
 Jeder Push baut die App per GitHub Actions (`scripts/build_app.sh`) und prüft sie mit Selbsttests
-(AKM-Liste und Insertliste über die Kommandozeile). Der Stand auf `main` wird als Release „latest“ veröffentlicht.
+(AKM-Liste, Insertliste und Dialogliste über die Kommandozeile). Der Stand auf `main` wird als Release „latest“ veröffentlicht.
 
 Kommandozeile der fertigen App (für die Tests):
 

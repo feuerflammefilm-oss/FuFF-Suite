@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import AKMListeTool
 import ConvertTool
+import DialoglisteTool
 import InsertlisteTool
 import SchnittlisteTool
 import TranscribeTool
@@ -20,6 +21,7 @@ final class Suite: ObservableObject {
     let convert = ConvertModule()
     let schnittliste = SchnittlisteModule()
     let insertliste = InsertlisteModule()
+    let dialogliste = DialoglisteModule()
     let akm = AKMListeModule()
 
     init() {
@@ -52,6 +54,7 @@ struct SuiteApp: App {
                 case .convert: suite.convert.fileCommands
                 case .schnittliste: suite.schnittliste.newItemCommands
                 case .insertliste: suite.insertliste.newItemCommands
+                case .dialogliste: suite.dialogliste.newItemCommands
                 case .akm: suite.akm.newItemCommands
                 }
             }
@@ -59,6 +62,7 @@ struct SuiteApp: App {
                 switch suite.active {
                 case .schnittliste: suite.schnittliste.saveItemCommands
                 case .insertliste: suite.insertliste.saveItemCommands
+                case .dialogliste: suite.dialogliste.saveItemCommands
                 case .akm: suite.akm.saveItemCommands
                 case .transcribe, .convert: EmptyView()
                 }

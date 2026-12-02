@@ -14,7 +14,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "FuFFSuite",
-            dependencies: ["TranscribeTool", "ConvertTool", "SchnittlisteTool", "InsertlisteTool", "AKMListeTool"],
+            dependencies: ["TranscribeTool", "ConvertTool", "SchnittlisteTool", "InsertlisteTool", "DialoglisteTool", "AKMListeTool"],
             swiftSettings: v5
         ),
         .target(
@@ -28,6 +28,7 @@ let package = Package(
         .target(name: "ConvertTool", swiftSettings: v5),
         .target(name: "SchnittlisteTool", swiftSettings: v5),
         .target(name: "InsertlisteTool", dependencies: ["FuFFCore"], swiftSettings: v5),
+        .target(name: "DialoglisteTool", dependencies: ["FuFFCore"], swiftSettings: v5),
         .target(name: "AKMListeTool", dependencies: ["FuFFCore"], swiftSettings: v5),
         // Gemeinsam: Bildraten, Timecode, EDL (CMX3600), Produktionsdaten (.fuffprod)
         .target(name: "FuFFCore", swiftSettings: v5),

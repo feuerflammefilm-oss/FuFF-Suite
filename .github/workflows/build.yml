@@ -94,6 +94,67 @@ jobs:
           grep -q "Abspann geändert" build/rueck.log
           grep -q "2 Einträge geändert · 1 neu" build/rueck.log
 
+      - name: Selbsttest Dialogliste (Transkript + EDL + Insertliste → Word)
+        run: |
+          APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"
+          F=Tests/Dialogliste/fixtures
+          "$APP" dialogliste --cli --produktion $F/produktion_test.fuffprod --transkript $F/transkript.csv \
+            --uebersetzung $F/uebersetzung.csv --edl $F/test.edl --insertliste $F/insertliste.docx \
+            --speichern build/dl.fuffdialog --out build/dl_dialogliste.docx
+          python3 Tests/Dialogliste/check_docx.py build/dl_dialogliste.docx
+          # Rundlauf: gesicherte Liste wieder öffnen und exportieren
+          "$APP" dialogliste --cli --projekt build/dl.fuffdialog --out build/dl_projekt.docx
+          python3 Tests/Dialogliste/check_docx.py build/dl_projekt.docx
+          # Insertliste mit Timecodes (Tabelle)
+          "$APP" dialogliste --cli --produktion $F/produktion_test.fuffprod --transkript $F/transkript.csv \
+            --uebersetzung $F/uebersetzung.csv --edl $F/test.edl --insertliste $F/insertliste_tc.docx \
+            --out build/dl_tc.docx
+          python3 Tests/Dialogliste/check_docx.py build/dl_tc.docx tc
+          # Ohne Off-Text-Spur in der EDL: Stimme „Sprecher 1“ als Off-Text zugeordnet → gleiches Ergebnis
+          "$APP" dialogliste --cli --produktion $F/produktion_test.fuffprod --transkript $F/transkript.csv \
+            --uebersetzung $F/uebersetzung.csv --edl $F/test.edl --insertliste $F/insertliste.docx \
+            --keine-spur --offtext "Sprecher 1" --out build/dl_offtext.docx
+          python3 Tests/Dialogliste/check_docx.py build/dl_offtext.docx
+          # In Transcribe benannt: „Sprecher“ = Off-Stimme, „Anna Huber“ = Person (ohne Off-Text-Spur)
+          "$APP" dialogliste --cli --produktion $F/produktion_test.fuffprod --transkript $F/transkript_benannt.csv \
+            --uebersetzung $F/uebersetzung.csv --edl $F/test.edl --insertliste $F/insertliste.docx \
+            --keine-spur --out build/dl_benannt.docx
+          python3 Tests/Dialogliste/check_docx.py build/dl_benannt.docx
+          # Jeder Transcribe-Absatz eine Zeile; geteilter Satz zusammen; „ohne Insert“; „Name, Funktion“
+          "$APP" dialogliste --cli --transkript $F/transkript_absaetze.csv --out build/dl_absaetze.docx
+          python3 - <<'PY'
+          import docx, sys
+          rows = docx.Document("build/dl_absaetze.docx").tables[0].rows
+          left = [r.cells[0].text for r in rows]
+          print(left)
+          want = ["00:17\nSchwester Test", "00:40\nSchwester Test", "00:54\nSchwester Test", "01:52\nNora",
+                  "02:37\nErika Beispiel\nGast, Graz", "02:51\nSchwester Test", "03:02\nSchwester Test", "07:32"]
+          ok = left == want and "weitergeht und endet" in rows[2].cells[1].text
+          sys.exit(0 if ok else 1)
+          PY
+          # Film: Bauchbinden im Bild lesen (ohne EDL, Insertliste ohne Zeiten)
+          "$APP" dialogliste --cli --transkript $F/transkript.csv --insertliste $F/insertliste.docx --film $F/testfilm.mp4 \
+            --offtext "Sprecher 1" --out build/dl_film.docx
+          python3 - <<'PY'
+          import docx, sys
+          rows = docx.Document("build/dl_film.docx").tables[0].rows
+          left = [r.cells[0].text for r in rows]
+          print(left)
+          ok = "00:09\nAnna Huber\nEntomologin" in left and "00:36\nJohn Smith\nKurator" in left
+          sys.exit(0 if ok else 1)
+          PY
+          # Insertliste ohne Zeiten: Person ohne Clip in der EDL über die Reihenfolge (Vorschlag)
+          "$APP" dialogliste --cli --produktion $F/produktion_test.fuffprod --transkript $F/transkript_reihenfolge.csv \
+            --edl $F/test.edl --insertliste $F/insertliste_reihenfolge.docx --out build/dl_reihenfolge.docx
+          python3 - <<'PY'
+          import docx, sys
+          rows = docx.Document("build/dl_reihenfolge.docx").tables[0].rows
+          left = [r.cells[0].text for r in rows]
+          print(left)
+          ok = "01:00\nEva Neu\nRestauratorin" in left and "00:09\nAnna Huber\nEntomologin" in left
+          sys.exit(0 if ok else 1)
+          PY
+
       - name: Als Download speichern
         uses: actions/upload-artifact@v5
         with:
@@ -102,6 +163,7 @@ jobs:
             build/FuFF-Suite.zip
             build/test_akm.xlsx
             build/test_insertliste.docx
+            build/dl_dialogliste.docx
 
       # Nur der Stand auf main wird als "Neueste Version" veröffentlicht.
       - name: Release "Neueste Version" aktualisieren

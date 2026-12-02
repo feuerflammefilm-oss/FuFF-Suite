@@ -21,6 +21,7 @@ struct SuiteView: View {
         case .convert: suite.convert.view
         case .schnittliste: suite.schnittliste.view
         case .insertliste: suite.insertliste.view
+        case .dialogliste: suite.dialogliste.view
         case .akm: suite.akm.view
         }
     }
