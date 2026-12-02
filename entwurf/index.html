@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FuFF Suite – Entwurf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Werkzeug eines Filmproduzenten – klar, ruhig, zum Arbeiten.
+   IDEA: eine Projekt-Partitur: Stränge laufen von der Idee zur Abgabe, Listen wachsen unterwegs mit.
+   PICTURE: der Bogen mit den Strängen ganz oben, darunter der Blickwinkel der gewählten Rolle.
+   COLOUR and TYPE: Creme des FuFF-Logos, Schwarz, die Reiterfarben der Symbole; Space Grotesk + Inter.
+   LAYOUT: Kopf mit Rollenwahl, Bogen über volle Breite, darunter Rolle links, Projektregister rechts. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#FAF3EA,#16140F);--card:light-dark(#FFFFFF,#211E18);--soft:light-dark(#F6EFE5,#2A261F);
+  --line:light-dark(#E3D7C7,#3A342A);--ink:light-dark(#141414,#F3EDE4);--mute:light-dark(#5C5348,#B5AA9B);
+  --regie:#A8418C;--prod:#1C6FD1;--assist:#D9480F;--kamera:#0E8A95;--schnitt:#B98900;--listen:#3F7F1E;--gelb:#F5B800}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--prod);outline-offset:2px}
+.wrap{max-width:1300px;margin:0 auto;padding:18px max(4vw,14px) 48px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;flex-direction:column;gap:3px}
+.logo b{font:700 26px/1 "Space Grotesk",sans-serif;letter-spacing:-.5px}
+.logo i{display:block;width:64px;height:4px;border-radius:2px;background:var(--gelb)}
+.proj{padding-left:16px;border-left:1px solid var(--line)}
+.proj small{display:block;font-size:13px;color:var(--mute)}
+.proj strong{font:700 20px "Space Grotesk",sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);padding:5px;border-radius:999px;border:1px solid var(--line)}
+nav button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:none;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.mute{color:var(--mute);font-size:14px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:var(--card);font-weight:600;font-size:14px}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.fix{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.fix input{width:20px;height:20px}
+/* Bogen + Stränge */
+.score{overflow-x:auto}
+.inner{min-width:820px;display:grid;grid-template-columns:150px minmax(0,1fr) 120px;row-gap:6px}
+.arc{grid-column:2;position:relative;height:96px}
+.arc svg{position:absolute;inset:0;width:100%;height:100%}
+.arc span{position:absolute;left:26%;top:10px;font-size:13px;color:var(--mute)}
+.end{grid-column:3;grid-row:1 / span 20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;border-left:2px solid var(--ink);margin-left:8px;padding-left:8px}
+.end .big{width:22px;height:22px;border-radius:50%;background:var(--ink)}
+.lab{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;height:38px}
+.lane{position:relative;height:38px;background:var(--soft);border-radius:8px}
+.seg{position:absolute;top:7px;bottom:7px;border-radius:6px;border:0;font-size:13px;font-weight:600;color:#fff;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.seg.state{background:transparent!important;border:2px dashed currentColor;color:var(--ink)}
+.pt{position:absolute;top:8px;width:22px;height:22px;border-radius:6px;transform:translateX(-50%) rotate(45deg);border:0}
+.seg[aria-pressed=true],.pt[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.life{position:absolute;top:17px;height:0;border-top:3px dashed}
+.life.on{border-top-style:solid;border-top-width:6px;top:15px;border-radius:3px}
+.tag{position:absolute;top:-3px;font-size:12px;background:var(--card);padding:0 4px;white-space:nowrap;color:var(--mute)}
+.warn{position:absolute;top:6px;font-size:12px;font-weight:600;transform:translateX(-100%);padding:2px 6px;border-radius:6px;background:#FDF1D3;color:#6B4A00;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:10px}
+/* unten */
+.grid{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.main{flex:999 1 560px;display:flex;flex-direction:column;gap:18px}
+aside{flex:1 1 300px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.tile{background:var(--soft);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--soft);margin-top:8px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
+.ok{background:#E3F2D9;color:#24461A}.open{background:#FDF1D3;color:#6B4A00}.info{background:#E3EEFB;color:#123F78}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{color:#fff;border-color:transparent}
+.paper{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:4px;margin:10px 0}
+label{font-size:13px;font-weight:600;color:var(--mute);display:block;margin-top:10px}
+input[type=text]{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.add{display:flex;gap:8px;margin:10px 0}
+.add input{flex:1}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th{text-align:left;color:var(--mute);font-weight:600;padding:6px 8px}
+td{border-top:1px solid var(--line);padding:8px;vertical-align:top}
+td.tc{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--soft);flex:1}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--listen)}
+.lrow{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:8px}
+.lrow span:first-child{width:110px;flex:none}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+@media (prefers-reduced-motion:no-preference){.seg,.pt,.life{transition:left .35s,width .35s}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><b>FuFF Suite</b><i></i></div>
+      <div class="proj"><small>Projekt</small><strong>Die Inventur</strong></div>
+    </div>
+    <nav id="roles" aria-label="Blickwinkel"></nav>
+  </header>
+
+  <section class="card" aria-labelledby="t-score">
+    <div class="head">
+      <h2 id="t-score" style="font-size:22px">Von der Idee zur Abgabe</h2>
+      <label class="fix" style="margin:0;color:var(--ink)"><input type="checkbox" id="fixAbgabe" checked> Abgabe als fixen Termin setzen</label>
+    </div>
+    <p class="mute" style="margin:0 0 10px">Reihenfolge und Stand zählen, nicht der Kalender. Ein fixer Termin beendet die Stränge, die an ihm hängen – die Suite rechnet dann rückwärts.</p>
+    <div class="score"><div class="inner" id="score"></div></div>
+    <div class="legend">
+      <span>▬ Spanne</span><span>◆ Punkt</span><span>┅ Zustand ab einem Moment</span>
+      <span>┄ Liste vorbereitet (ohne Timecode)</span><span>━ Liste mit Timecode</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="main" id="view"></div>
+    <aside class="card" aria-labelledby="t-reg">
+      <h3 id="t-reg" style="font-size:19px">Im Projekt – einmal eingeben</h3>
+      <p class="mute" style="margin:4px 0 0">Gilt in jedem Blickwinkel und in jeder Liste.</p>
+      <label for="newName">Neuer Protagonist</label>
+      <div class="add" style="margin-top:4px">
+        <input type="text" id="newName" placeholder="Name, Funktion">
+        <button class="btn dark" id="addName">Anlegen</button>
+      </div>
+      <div id="people"></div>
+      <label>Orte</label><div class="chips" id="places"></div>
+      <label>Team</label><div class="chips" id="team"></div>
+    </aside>
+  </div>
+  <p class="note">Beispielprojekt mit erfundenen Namen. Alles hier ist ein Entwurf der Oberfläche, kein fertiges Programm.</p>
+</div>
+
+<script>
+{
+const S = {
+  role: 'regie', sel: 'schnitt', fixed: true, edl: 7, asked: {},
+  people: [{ n: 'Anna Huber', f: 'Entomologin', from: 'Recherche' }, { n: 'John Smith', f: 'Kurator', from: 'Dispo Drehtag 3' }],
+  places: ['Naturhistorisches Museum Wien', 'Depot Wien', 'Sammlung Graz', 'Labor Wien'],
+  team: ['Kamera', 'Ton', 'Regieassistenz', 'Schnitt (Alex)'],
+  dP: ['John Smith'], dO: 'Sammlung Graz', dT: ['Kamera', 'Ton']
+};
+const ROLES = [['regie', 'Regie'], ['prod', 'Produktion'], ['assist', 'Assistenz'], ['kamera', 'Kamera'], ['schnitt', 'Schnitt']];
+const COL = { regie: 'var(--regie)', prod: 'var(--prod)', assist: 'var(--assist)', kamera: 'var(--kamera)', schnitt: 'var(--schnitt)', listen: 'var(--listen)' };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Ereignisse: Position = Reihenfolge (0–100), kein Kalender
+const EV = [
+  { id: 'recherche', lane: 'regie', k: 'span', a: 4, b: 20, t: 'Recherche', st: 'erledigt', src: 'von Hand' },
+  { id: 'konzept', lane: 'regie', k: 'span', a: 14, b: 24, t: 'Konzept', st: 'erledigt', src: 'von Hand', tool: 'Konzept in Affinity layouten' },
+  { id: 'sichten', lane: 'regie', k: 'span', a: 52, b: 62, t: 'Sichten', st: 'erledigt', src: 'Transkripte', tool: 'Transkripte öffnen' },
+  { id: 'roh', lane: 'regie', k: 'pt', a: 70, t: 'Rohschnittabnahme', st: 'erledigt', src: 'Termin mit Redaktion' },
+  { id: 'fein', lane: 'regie', k: 'pt', a: 80, t: 'Feinschnittabnahme', st: 'offen', src: 'nach Rohschnittabnahme' },
+  { id: 'kalk', lane: 'prod', k: 'span', a: 18, b: 28, t: 'Kalkulation', st: 'erledigt', src: 'von Hand' },
+  { id: 'fin', lane: 'prod', k: 'state', a: 34, b: 100, t: 'finanziert', st: 'seit Vertrag', src: 'Vertrag Sender' },
+  { id: 'r1', lane: 'prod', k: 'pt', a: 35, t: '1. Rate – bei Vertrag', st: 'eingegangen', src: 'Vertrag Sender' },
+  { id: 'r2', lane: 'prod', k: 'pt', a: 52, t: '2. Rate – nach Drehende', st: 'eingegangen', src: 'Vertrag Sender' },
+  { id: 'r3', lane: 'prod', k: 'pt', a: 96, t: '3. Rate – nach Abnahme und Listen', st: 'offen', src: 'Vertrag Sender' },
+  { id: 'd1', lane: 'kamera', k: 'pt', a: 26, t: 'Drehtag 1 – vor der Finanzierung', st: 'Bericht da', src: 'Tagesbericht Kamera' },
+  { id: 'dreh', lane: 'kamera', k: 'span', a: 38, b: 51, t: 'Drehtage 2–6', st: 'erledigt', src: 'Dispos und Tagesberichte' },
+  { id: 'dispo', lane: 'assist', k: 'span', a: 30, b: 50, t: 'Dispos', st: 'erledigt', src: 'aus Personen, Orten, Team', tool: 'Dispo erstellen' },
+  { id: 'misch', lane: 'assist', k: 'pt', a: 88, t: 'Mischung', st: 'offen', src: 'nach Feinschnittabnahme' },
+  { id: 'schnitt', lane: 'schnitt', k: 'span', a: 58, b: 86, t: 'Schnitt', st: 'läuft', src: 'EDL-Fassungen von Alex', tool: 'EDL hochladen' }
+];
+// Listen-Stränge: geboren (vorbereitet) → Timecode → Ende am fixen Termin
+const LISTS = [
+  { n: 'Insertliste', born: 4, tc: 58, why: 'ab Recherche', pct: 86 },
+  { n: 'Dialogliste', born: 52, tc: 52, why: 'ab erstem Transkript', pct: 74 },
+  { n: 'Schnittliste', born: 58, tc: 58, why: 'ab erstem Rohschnitt (EDL)', pct: 92 },
+  { n: 'AKM-Liste', born: 38, tc: 58, why: 'Musik ab Dreh notierbar', pct: 81 }
+];
+const LANES = [['regie', 'Regie'], ['prod', 'Produktion'], ['assist', 'Assistenz'], ['kamera', 'Kamera'], ['schnitt', 'Schnitt']];
+const NOW = 82;
+
+function score() {
+  const end = S.fixed ? 100 : 108;
+  let h = '<div></div><div class="arc" aria-hidden="true"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">'
+    + '<path d="M0,96 C90,96 140,14 300,10 C470,6 560,30 700,56 C820,78 900,92 1000,96 L1000,100 L0,100Z" fill="#F5B800" fill-opacity=".18"/>'
+    + '<path d="M0,96 C90,96 140,14 300,10 C470,6 560,30 700,56 C820,78 900,92 1000,96" fill="none" stroke="#C99700" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
+    + '<span>viel erfassen am Anfang – wenig übrig am Ende</span></div>'
+    + '<div class="end"><span class="big"></span><strong>Abgabe</strong><span class="mute">' + (S.fixed ? '15. Jänner 2027<br>fixer Termin' : 'noch offen') + '</span></div>';
+  for (const [id, name] of LANES) {
+    const mine = S.role === id;
+    h += '<div class="lab" style="' + (mine ? '' : 'opacity:.75') + '"><span class="dot" style="background:' + COL[id] + '"></span>' + name + '</div><div class="lane">';
+    h += '<span style="position:absolute;left:' + NOW + '%;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5" aria-hidden="true"></span>';
+    for (const e of EV.filter((x) => x.lane === id)) {
+      const p = S.sel === e.id;
+      if (e.k === 'pt') h += '<button class="pt" data-ev="' + e.id + '" aria-pressed="' + p + '" aria-label="' + esc(e.t) + '" style="left:' + e.a + '%;background:' + COL[id] + '"></button>';
+      else {
+        const b = e.k === 'state' && !S.fixed ? end : e.b;
+        h += '<button class="seg' + (e.k === 'state' ? ' state' : '') + '" data-ev="' + e.id + '" aria-pressed="' + p + '" style="left:' + e.a + '%;width:' + (Math.min(b, 100) - e.a) + '%;background:' + COL[id] + ';color:' + (e.k === 'state' ? COL[id] : (id === 'schnitt' ? '#141414' : '#fff')) + '">' + esc(e.t) + '</button>';
+      }
+    }
+    h += '</div>';
+  }
+  h += '<div class="lab" style="grid-column:1 / span 2;color:var(--mute);font-size:13px;height:28px;margin-top:6px">Listen – ab wann sie leben, wo sie enden</div>';
+  for (const l of LISTS) {
+    const stop = S.fixed ? 100 : 100;
+    h += '<div class="lab">' + l.n + '</div><div class="lane" style="background:none">';
+    if (l.tc > l.born) h += '<span class="life" style="left:' + l.born + '%;width:' + (l.tc - l.born) + '%;border-color:var(--listen)"></span>';
+    h += '<span class="life on" style="left:' + l.tc + '%;width:' + (stop - l.tc) + '%;background:var(--listen);border-color:var(--listen)' + (S.fixed ? '' : ';opacity:.45') + '"></span>';
+    h += '<span class="tag" style="left:' + (l.born + .5) + '%">' + l.why + '</span>';
+    if (S.fixed) h += '<span class="warn" style="left:96%">spätestens fertig</span>';
+    h += '</div>';
+  }
+  document.getElementById('score').innerHTML = h;
+}
+
+function detail() {
+  const e = EV.find((x) => x.id === S.sel);
+  const kind = { span: 'Spanne', pt: 'Punkt', state: 'Zustand' }[e.k];
+  let h = '<section class="card" aria-live="polite"><div class="head"><h3 style="font-size:20px">' + esc(e.t) + '</h3><span class="pill info">' + kind + '</span></div>'
+    + '<div class="chips" style="margin:0"><span class="pill ' + (/offen|läuft/.test(e.st) ? 'open' : 'ok') + '">' + esc(e.st) + '</span><span class="pill info">Quelle: ' + esc(e.src) + '</span></div>';
+  if (e.id === 'schnitt') h += '<p class="mute" style="margin:10px 0 0">Aktuell gilt EDL v' + S.edl + '. Jede neue Fassung rechnet Schnitt-, Insert- und AKM-Liste neu.</p>';
+  if (e.tool) h += '<button class="btn dark" style="margin-top:12px" data-role="' + e.lane + '">' + esc(e.tool) + '</button>';
+  return h + '</section>';
+}
+
+function view() {
+  let h = detail();
+  const insertRows = S.people.map((p, i) => '<tr><td class="tc">' + (i < 2 ? ['10:00:09', '10:00:36'][i] : '–') + '</td><td><strong>' + esc(p.n) + '</strong><br><span class="mute">' + esc(p.f) + '</span></td><td><span class="pill ' + (i < 2 ? 'ok' : 'open') + '">' + (i < 2 ? 'aus EDL v' + S.edl : 'Timecode folgt') + '</span></td></tr>').join('');
+  if (S.role === 'regie') {
+    h += '<section class="card"><h3 style="font-size:20px">Regie – was jetzt ansteht</h3><div class="tiles">'
+      + '<div class="tile"><strong>Sichten</strong><span class="mute">3 neue Transkripte</span><button class="btn">Öffnen</button></div>'
+      + '<div class="tile"><strong>Feinschnittabnahme</strong><span class="mute">nach Rohschnittabnahme · Termin mit Redaktion offen</span><button class="btn">Termin vorschlagen</button></div>'
+      + '<div class="tile"><strong>Insertliste</strong><span class="mute">' + S.people.length + ' Personen vorbereitet</span><button class="btn" data-sel="schnitt">Wo kommt der Timecode her?</button></div></div>'
+      + '<table><thead><tr><th>TC</th><th>Bauchbinde</th><th>Stand</th></tr></thead><tbody>' + insertRows + '</tbody></table>'
+      + listBars() + '</section>';
+  } else if (S.role === 'prod') {
+    const rows = [['Kalkulation', 'vor Finanzierung', 'freigegeben', 'ok'], ['1. Rate', 'bei Vertrag', 'eingegangen', 'ok'], ['2. Rate', 'nach Drehende', 'eingegangen', 'ok'], ['3. Rate', 'nach Abnahme und Listen', 'offen', 'open']];
+    h += '<section class="card"><h3 style="font-size:20px">Produktion – Geld und Verträge</h3>'
+      + rows.map((r) => '<div class="row"><span><strong>' + r[0] + '</strong> · ' + r[1] + '</span><span class="pill ' + r[3] + '">' + r[2] + '</span></div>').join('')
+      + '<p class="note">Raten hängen an Ereignissen, nicht am Kalender. Verschiebt sich die Abnahme, verschiebt sich die 3. Rate mit.</p></section>';
+  } else if (S.role === 'assist') {
+    const chip = (list, on, col, attr) => list.map((v) => '<button class="chip" data-' + attr + '="' + esc(v) + '" aria-pressed="' + on(v) + '" style="' + (on(v) ? 'background:' + col : '') + '">' + esc(v) + '</button>').join('');
+    h += '<section class="card"><h3 style="font-size:20px">Assistenz – Dispo in einer Minute</h3><p class="mute" style="margin:4px 0 0">Nur antippen, was schon im Projekt steht.</p>'
+      + '<label>Mit wem</label><div class="chips">' + chip(S.people.map((p) => p.n), (v) => S.dP.includes(v), 'var(--regie)', 'dp') + '</div>'
+      + '<label>Wo</label><div class="chips">' + chip(S.places, (v) => S.dO === v, 'var(--assist)', 'do') + '</div>'
+      + '<label>Team</label><div class="chips">' + chip(S.team, (v) => S.dT.includes(v), '#5C5348', 'dt') + '</div>'
+      + '<div class="paper"><strong style="font-family:Space Grotesk">Dispo · nächster Drehtag</strong><span><span class="mute">Ort:</span> ' + esc(S.dO) + '</span><span><span class="mute">Protagonisten:</span> ' + esc(S.dP.join(', ') || '–') + '</span><span><span class="mute">Team:</span> ' + esc(S.dT.join(', ') || '–') + '</span><span class="mute">Adressen, Telefonnummern und Anfahrt kommen aus den Einträgen.</span></div>'
+      + '<button class="btn dark">Dispo an das Team senden</button></section>';
+  } else if (S.role === 'kamera') {
+    const asked = S.asked.d3;
+    h += '<section class="card" style="max-width:480px"><h3 style="font-size:20px">Kamera – Tagesbericht</h3><p class="mute" style="margin:4px 0 0">Am Handy, am Ende des Drehtags. Ort und Personen stehen schon aus der Dispo drin.</p>'
+      + '<div class="paper"><span class="mute">Drehtag · aus der Dispo</span><strong>' + esc(S.dO) + '</strong><span>mit ' + esc(S.dP.join(', ') || '–') + '</span></div>'
+      + '<label for="k1">Karten / Clips</label><input type="text" id="k1" placeholder="z. B. B001–B003">'
+      + '<label for="k2">Gefilmt, aber noch nicht im Projekt</label><input type="text" id="k2" placeholder="Name, Funktion – landet bei den Protagonisten">'
+      + '<label for="k3">Besonderheiten</label><input type="text" id="k3" placeholder="Ton, Wetter, Nachdreh …">'
+      + '<button class="btn dark" id="sendReport" style="margin-top:14px;width:100%">' + (asked ? 'Bericht abgeschickt ✓' : 'Bericht abschicken') + '</button></section>';
+  } else {
+    h += '<section class="card"><h3 style="font-size:20px">Schnitt – Alex</h3>'
+      + '<button class="btn" id="upload" style="margin-top:12px;border:2px dashed var(--schnitt)">EDL hochladen – wird v' + (S.edl + 1) + '</button>'
+      + [0, 1, 2].map((i) => S.edl - i).filter((v) => v > 0).map((v, i) => '<div class="row"><span><strong>EDL v' + v + '</strong> · ' + (i ? 'ältere Fassung' : 'gilt jetzt') + '</span><span class="mute">' + (i ? 'abrufbar' : (S.edl > 7 ? 'gerade eben' : 'gestern')) + '</span></div>').join('')
+      + listBars() + '</section>';
+  }
+  document.getElementById('view').innerHTML = h;
+}
+
+function listBars() {
+  return '<div style="margin-top:14px"><strong style="font-size:14px">Listen für die Abgabe</strong>' + LISTS.map((l) => {
+    const p = Math.min(100, l.pct + (S.people.length - 2) * 0 + (S.edl - 7) * 2);
+    return '<div class="lrow"><span>' + l.n + '</span><div class="bar" role="img" aria-label="' + l.n + ' ' + p + ' Prozent"><i style="width:' + p + '%"></i></div><span style="width:44px;text-align:right">' + p + ' %</span></div>';
+  }).join('') + '</div>';
+}
+
+function registry() {
+  document.getElementById('people').innerHTML = S.people.map((p) => '<div class="row"><span><strong>' + esc(p.n) + '</strong> · ' + esc(p.f) + '</span><span class="mute" style="font-size:13px">aus ' + esc(p.from) + '</span></div>').join('');
+  document.getElementById('places').innerHTML = S.places.map((o) => '<span class="pill" style="background:var(--soft)">' + esc(o) + '</span>').join('');
+  document.getElementById('team').innerHTML = S.team.map((t) => '<span class="pill" style="background:var(--soft)">' + esc(t) + '</span>').join('');
+}
+
+function roles() {
+  document.getElementById('roles').innerHTML = ROLES.map(([id, n]) => '<button data-role="' + id + '" aria-pressed="' + (S.role === id) + '"><span class="dot" style="background:' + COL[id] + '"></span>' + n + '</button>').join('');
+}
+
+function render() { roles(); score(); view(); registry(); }
+
+function addPerson(text, from) {
+  const t = text.trim(); if (!t) return;
+  const [n, ...f] = t.split(',');
+  S.people.push({ n: n.trim(), f: f.join(',').trim() || 'Funktion offen', from });
+}
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.role) { S.role = d.role; if (b.closest('#view')) S.sel = EV.find((x) => x.lane === d.role)?.id || S.sel; }
+  else if (d.ev) { S.sel = d.ev; const e = EV.find((x) => x.id === d.ev); if (e) S.role = e.lane; }
+  else if (d.sel) S.sel = d.sel;
+  else if (d.dp) S.dP = S.dP.includes(d.dp) ? S.dP.filter((x) => x !== d.dp) : S.dP.concat(d.dp);
+  else if (d.do) S.dO = d.do;
+  else if (d.dt) S.dT = S.dT.includes(d.dt) ? S.dT.filter((x) => x !== d.dt) : S.dT.concat(d.dt);
+  else if (b.id === 'upload') { S.edl += 1; S.sel = 'schnitt'; }
+  else if (b.id === 'addName') { const i = document.getElementById('newName'); addPerson(i.value, 'Hand, gerade eben'); i.value = ''; }
+  else if (b.id === 'sendReport') { const k = document.getElementById('k2'); if (k && k.value.trim()) addPerson(k.value, 'Tagesbericht Kamera'); S.asked.d3 = true; }
+  else return;
+  render();
+});
+document.getElementById('newName').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('addName').click(); });
+document.getElementById('fixAbgabe').addEventListener('change', (e) => { S.fixed = e.target.checked; render(); });
+render();
+}
+</script>
+</body>
+</html>
