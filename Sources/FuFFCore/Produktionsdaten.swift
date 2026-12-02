@@ -2,46 +2,46 @@ import Foundation
 
 /// Kopfdaten einer Produktion – gemeinsam für alle FuFF-Tools (Datei-Endung .fuffprod, JSON).
 /// Jedes Tool liest und schreibt dieselbe Datei; unbekannte Felder bleiben beim Speichern erhalten.
-struct Produktionsdaten: Codable, Equatable {
-    var sendetitel = ""
-    var untertitel = ""
-    var produktionsnummer = ""
-    var folgenummer = ""
-    var materialnummer = ""
-    var produktionsart = ""           // Eigen-/Auftrags-/Koproduktion
-    var produzent = ""
-    var regie = ""
-    var regieassistenz = ""
-    var autor = ""
-    var sprecher = ""
-    var redaktion = ""
-    var sendungsverantwortlich = ""   // S-Verantwortl./Redakteur
-    var fuerRichtigkeit = ""          // Für die Richtigkeit des Inhalts
-    var abteilung = ""
-    var firma = ""
-    var telefon = ""
-    var verfasserCode = ""
-    var nummer = ""
-    var aufzeichnung = true           // Aufzeichnung (sonst Live)
-    var sendedatum1 = ""
-    var sendezeit1Von = ""
-    var sendezeit1Bis = ""
-    var sendedatum2 = ""
-    var sendezeit2Von = ""
-    var sendezeit2Bis = ""
-    var sendebereich = ""
-    var extra: [String: String]? = nil  // Felder anderer FuFF-Tools, unverändert durchgereicht
+public struct Produktionsdaten: Codable, Equatable {
+    public var sendetitel = ""
+    public var untertitel = ""
+    public var produktionsnummer = ""
+    public var folgenummer = ""
+    public var materialnummer = ""
+    public var produktionsart = ""           // Eigen-/Auftrags-/Koproduktion
+    public var produzent = ""
+    public var regie = ""
+    public var regieassistenz = ""
+    public var autor = ""
+    public var sprecher = ""
+    public var redaktion = ""
+    public var sendungsverantwortlich = ""   // S-Verantwortl./Redakteur
+    public var fuerRichtigkeit = ""          // Für die Richtigkeit des Inhalts
+    public var abteilung = ""
+    public var firma = ""
+    public var telefon = ""
+    public var verfasserCode = ""
+    public var nummer = ""
+    public var aufzeichnung = true           // Aufzeichnung (sonst Live)
+    public var sendedatum1 = ""
+    public var sendezeit1Von = ""
+    public var sendezeit1Bis = ""
+    public var sendedatum2 = ""
+    public var sendezeit2Von = ""
+    public var sendezeit2Bis = ""
+    public var sendebereich = ""
+    public var extra: [String: String]? = nil  // Felder anderer FuFF-Tools, unverändert durchgereicht
 
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case sendetitel, untertitel, produktionsnummer, folgenummer, materialnummer, produktionsart, produzent, regie, regieassistenz, autor, sprecher, redaktion, sendungsverantwortlich, fuerRichtigkeit, abteilung, firma, telefon, verfasserCode, nummer, sendedatum1, sendezeit1Von, sendezeit1Bis, sendedatum2, sendezeit2Von, sendezeit2Bis, sendebereich, aufzeichnung, extra
     }
 
-    init() {}
+    public init() {}
 
     /// Tolerantes Einlesen: fehlende Felder bleiben leer (Dateien anderer FuFF-Tools haben evtl. weniger Felder);
     /// unbekannte Textfelder landen in `extra` und werden beim Speichern wieder mitgeschrieben.
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         sendetitel = try c.decodeIfPresent(String.self, forKey: .sendetitel) ?? ""
         untertitel = try c.decodeIfPresent(String.self, forKey: .untertitel) ?? ""
@@ -79,26 +79,26 @@ struct Produktionsdaten: Codable, Equatable {
         extra = ex.isEmpty ? nil : ex
     }
 
-    static let fileExtension = "fuffprod"
+    public static let fileExtension = "fuffprod"
     private static let defaultsKey = "letzteProduktionsdaten"
 
-    static func load(from url: URL) throws -> Produktionsdaten {
+    public static func load(from url: URL) throws -> Produktionsdaten {
         try JSONDecoder().decode(Produktionsdaten.self, from: Data(contentsOf: url))
     }
 
-    func save(to url: URL) throws {
+    public func save(to url: URL) throws {
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         try enc.encode(self).write(to: url, options: .atomic)
     }
 
-    static func lastUsed() -> Produktionsdaten {
+    public static func lastUsed() -> Produktionsdaten {
         guard let d = UserDefaults.standard.data(forKey: defaultsKey),
               let p = try? JSONDecoder().decode(Produktionsdaten.self, from: d) else { return Produktionsdaten() }
         return p
     }
 
-    func rememberAsLastUsed() {
+    public func rememberAsLastUsed() {
         if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Self.defaultsKey) }
     }
 }
@@ -112,7 +112,7 @@ private struct AnyKey: CodingKey {
 
 extension Produktionsdaten {
     /// Für einen neuen Film: nur Firmenangaben übernehmen, alles Filmbezogene leer.
-    var nurFirma: Produktionsdaten {
+    public var nurFirma: Produktionsdaten {
         var p = Produktionsdaten()
         p.firma = firma
         p.telefon = telefon
@@ -123,11 +123,11 @@ extension Produktionsdaten {
 
     /// Gemeinsame Dateien der Produktion (alle FuFF-Tools reichen `extra` unverändert weiter):
     /// Film und EDL nur einmal laden, die anderen Tools finden sie hier.
-    var filmPfad: String? {
+    public var filmPfad: String? {
         get { extra?["film"].flatMap { $0.isEmpty ? nil : $0 } }
         set { setExtra("film", newValue) }
     }
-    var edlPfad: String? {
+    public var edlPfad: String? {
         get { extra?["edl"].flatMap { $0.isEmpty ? nil : $0 } }
         set { setExtra("edl", newValue) }
     }

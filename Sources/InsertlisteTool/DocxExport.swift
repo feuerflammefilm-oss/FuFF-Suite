@@ -1,3 +1,4 @@
+import FuFFCore
 import Foundation
 
 /// Insertliste als Word-Datei für den Sender (zur Kontrolle der Schreibweisen):

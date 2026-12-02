@@ -1,17 +1,19 @@
 import Foundation
 
+/// Gemeinsam für alle FuFF-Werkzeuge: Bildraten, Timecode und EDL (CMX3600).
+
 // MARK: - Bildrate & Timecode
 
-struct FrameRate: Hashable, Identifiable {
-    let num: Int
-    let den: Int
-    let label: String
-    var id: String { label }
-    var fps: Double { Double(num) / Double(den) }
-    var nominal: Int { Int(fps.rounded()) }
-    var dropFrameAllowed: Bool { den == 1001 && (nominal == 30 || nominal == 60) }
+public struct FrameRate: Hashable, Identifiable {
+    public let num: Int
+    public let den: Int
+    public let label: String
+    public var id: String { label }
+    public var fps: Double { Double(num) / Double(den) }
+    public var nominal: Int { Int(fps.rounded()) }
+    public var dropFrameAllowed: Bool { den == 1001 && (nominal == 30 || nominal == 60) }
 
-    static let all: [FrameRate] = [
+    public static let all: [FrameRate] = [
         FrameRate(num: 24000, den: 1001, label: "23,976"),
         FrameRate(num: 24, den: 1, label: "24"),
         FrameRate(num: 25, den: 1, label: "25"),
@@ -21,15 +23,15 @@ struct FrameRate: Hashable, Identifiable {
         FrameRate(num: 60000, den: 1001, label: "59,94"),
         FrameRate(num: 60, den: 1, label: "60"),
     ]
-    static let standard = all[2]
-    static func byLabel(_ s: String) -> FrameRate? {
+    public static let standard = all[2]
+    public static func byLabel(_ s: String) -> FrameRate? {
         all.first { $0.label == s || $0.label.replacingOccurrences(of: ",", with: ".") == s }
     }
 }
 
-enum Timecode {
+public enum Timecode {
     /// "HH:MM:SS:FF" (";" = Drop-Frame) -> Frames. nil bei ungültigem Wert.
-    static func frames(_ tc: String, rate: FrameRate, drop: Bool) -> Int? {
+    public static func frames(_ tc: String, rate: FrameRate, drop: Bool) -> Int? {
         let parts = tc.split(whereSeparator: { ":;.,".contains($0) }).map(String.init)
         guard parts.count == 4, let h = Int(parts[0]), let m = Int(parts[1]), let s = Int(parts[2]),
               let f = Int(parts[3]) else { return nil }
@@ -47,34 +49,54 @@ enum Timecode {
 
 // MARK: - EDL (CMX3600)
 
-struct EDLEvent {
-    var number: String
-    var track: String          // z. B. "A5" bzw. "Datei · A1" bei mehreren EDLs
-    var recordIn: Int
-    var recordOut: Int
-    var sourceIn: Int
-    var sourceOut: Int
-    var reel: String
-    var clipName: String
-    var transition: String
-    var duration: Int { recordOut - recordIn }
+public struct EDLEvent {
+    public var number: String
+    public var track: String          // z. B. "A5" bzw. "Datei · A1" bei mehreren EDLs
+    public var recordIn: Int
+    public var recordOut: Int
+    public var sourceIn: Int
+    public var sourceOut: Int
+    public var reel: String
+    public var clipName: String
+    public var transition: String
+    public var duration: Int { recordOut - recordIn }
+
+    public init(number: String, track: String, recordIn: Int, recordOut: Int, sourceIn: Int, sourceOut: Int,
+                reel: String, clipName: String, transition: String) {
+        self.number = number
+        self.track = track
+        self.recordIn = recordIn
+        self.recordOut = recordOut
+        self.sourceIn = sourceIn
+        self.sourceOut = sourceOut
+        self.reel = reel
+        self.clipName = clipName
+        self.transition = transition
+    }
 }
 
-struct EDLFile {
-    var url: URL
-    var title: String = ""
-    var events: [EDLEvent] = []
-    var warnings: [String] = []
+public struct EDLFile {
+    public var url: URL
+    public var title: String = ""
+    public var events: [EDLEvent] = []
+    public var warnings: [String] = []
+
+    public init(url: URL, title: String = "", events: [EDLEvent] = [], warnings: [String] = []) {
+        self.url = url
+        self.title = title
+        self.events = events
+        self.warnings = warnings
+    }
 }
 
-enum EDLParser {
+public enum EDLParser {
     private static let tc = #"(\d{1,2}:\d{2}[:;.]\d{2}[:;.,]\d{2})"#
     private static let eventRE = try! NSRegularExpression(
         pattern: #"^(\d{1,6})\s+(\S+)\s+(\S+)\s+(C|D|W\d{1,3}|K|KB|KO)\s+(?:(\d{1,4})\s+)?"#
             + tc + #"\s+"# + tc + #"\s+"# + tc + #"\s+"# + tc + #"\s*$"#)
     private static let audRE = try! NSRegularExpression(pattern: #"^AUD\s+(\d+)(?:\s+(\d+))?\s*$"#)
 
-    static func channels(_ token: String) -> [String]? {
+    public static func channels(_ token: String) -> [String]? {
         let t = token.uppercased()
         switch t {
         case "V": return ["V"]
@@ -90,7 +112,7 @@ enum EDLParser {
         }
     }
 
-    static func readText(_ url: URL) throws -> String {
+    public static func readText(_ url: URL) throws -> String {
         let data = try Data(contentsOf: url)
         for enc: String.Encoding in [.utf8, .windowsCP1252, .macOSRoman, .isoLatin1] {
             if let s = String(data: data, encoding: enc) { return s }
@@ -98,9 +120,12 @@ enum EDLParser {
         return String(decoding: data, as: UTF8.self)
     }
 
-    static func parse(_ url: URL, rate: FrameRate, trackPrefix: String = "") throws -> EDLFile {
+    public static func parse(_ url: URL, rate: FrameRate, trackPrefix: String = "") throws -> EDLFile {
+        parse(text: try readText(url), url: url, rate: rate, trackPrefix: trackPrefix)
+    }
+
+    public static func parse(text: String, url: URL, rate: FrameRate, trackPrefix: String = "") -> EDLFile {
         var file = EDLFile(url: url)
-        let text = try readText(url)
         var drop = false
         var current: [EDLEvent] = []      // Ereignisse der zuletzt gelesenen Zeile
         var previous: [EDLEvent] = []     // vorletzte Zeile mit gleicher Nummer (Blenden)
@@ -190,7 +215,7 @@ enum EDLParser {
     }
 
     /// Größtes Frame-Feld in den Timecodes – hilft, eine falsche Bildrate zu erkennen.
-    static func suggestedRate(_ url: URL) -> FrameRate {
+    public static func suggestedRate(_ url: URL) -> FrameRate {
         guard let text = try? readText(url) else { return .standard }
         var maxFrame = 0
         let re = try! NSRegularExpression(pattern: #"\d{2}[:;.]\d{2}[:;.]\d{2}[:;.,](\d{2})"#)

@@ -1,3 +1,4 @@
+import FuFFCore
 import Foundation
 
 /// Gespeicherte AKM-Liste (Datei-Endung .fuffakm, JSON).
@@ -43,17 +44,5 @@ struct AKMProjekt: Codable {
             try e.inhalt.write(to: u, atomically: true, encoding: .utf8)
             return u
         }
-    }
-}
-
-extension Produktionsdaten {
-    /// Für einen neuen Film: nur Firmenangaben übernehmen, alles Filmbezogene leer.
-    var nurFirma: Produktionsdaten {
-        var p = Produktionsdaten()
-        p.firma = firma
-        p.telefon = telefon
-        p.verfasserCode = verfasserCode
-        p.abteilung = abteilung
-        return p
     }
 }

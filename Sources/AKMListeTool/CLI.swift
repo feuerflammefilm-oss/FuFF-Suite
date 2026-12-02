@@ -1,3 +1,4 @@
+import FuFFCore
 import Foundation
 
 /// Kommandozeilenmodus (für den automatischen Test beim Bauen):

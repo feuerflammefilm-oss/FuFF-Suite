@@ -27,7 +27,9 @@ let package = Package(
         ),
         .target(name: "ConvertTool", swiftSettings: v5),
         .target(name: "SchnittlisteTool", swiftSettings: v5),
-        .target(name: "InsertlisteTool", swiftSettings: v5),
-        .target(name: "AKMListeTool", swiftSettings: v5),
+        .target(name: "InsertlisteTool", dependencies: ["FuFFCore"], swiftSettings: v5),
+        .target(name: "AKMListeTool", dependencies: ["FuFFCore"], swiftSettings: v5),
+        // Gemeinsam: Bildraten, Timecode, EDL (CMX3600), Produktionsdaten (.fuffprod)
+        .target(name: "FuFFCore", swiftSettings: v5),
     ]
 )

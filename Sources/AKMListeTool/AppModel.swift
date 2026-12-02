@@ -1,3 +1,4 @@
+import FuFFCore
 import AppKit
 import Foundation
 import SwiftUI

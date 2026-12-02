@@ -1,3 +1,4 @@
+import FuFFCore
 import Foundation
 
 // Word-Datei lesen (wie in der FuFF Dialogliste) und die Rückmeldung der Redaktion einarbeiten.
