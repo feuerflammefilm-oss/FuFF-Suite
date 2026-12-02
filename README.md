@@ -5,12 +5,12 @@ Werkzeug (oder mit ⌃⌘1 … ⌃⌘6), die Menüs passen sich an. Jedes Werkze
 
 | | Werkzeug | Was es macht |
 |---|---|---|
-| ⌃⌘1 | **Transcribe** | Audio und Video lokal transkribieren (Whisper), Sprecher erkennen, Untertitel, Übersetzung |
-| ⌃⌘2 | **Convert** | Audio und Video konvertieren (FFmpeg), Proxys, Presets, Warteschlange |
-| ⌃⌘3 | **Schnittliste** | Aus der EDL die ORF-Ausschnitt-Erfassung (Excel) |
+| ⌃⌘1 | **Transkription** (FuFF Transcribe) | Audio und Video lokal transkribieren (Whisper), Sprecher erkennen, Untertitel, Übersetzung |
+| ⌃⌘2 | **Umwandlung** (FuFF Convert) | Audio und Video konvertieren (FFmpeg), Proxys, Presets, Warteschlange |
+| ⌃⌘3 | **Schnittliste** | Aus der EDL die ORF-Ausschnitt-Erfassung (Excel); J K L, von Schnitt zu Schnitt springen |
 | ⌃⌘4 | **Insertliste** | Namens-, Titel- und Ortseinblendungen mit Timecode (Word), Rückmeldung der Redaktion |
-| ⌃⌘5 | **Dialogliste** | Text- und Dialogliste (Word) aus Transkript, EDL und Insertliste; Bauchbinden im Film lesen |
-| ⌃⌘6 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
+| ⌃⌘5 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
+| ⌃⌘6 | **Dialogliste** | Text- und Dialogliste (Word); OFF fett, O-Ton kursiv, Sprecher/innen und Overvoice farbig hinterlegt |
 
 Voraussetzung: macOS 14 (Sonoma) oder neuer, Apple Silicon oder Intel.
 Zwei Funktionen von Transcribe hängen an neueren Apple-Diensten und erscheinen erst dort:
@@ -38,7 +38,8 @@ Sources/
   DialoglisteTool/    FuFF Dialogliste
   FuFFCore/           gemeinsam: EDL, Bildraten, Timecode, Produktionsdaten
   AKMListeTool/       FuFF AKM-Liste    (ORF-Vorlage liegt im App-Paket)
-Resources/            Info.plist, App-Icon, Werkzeug-Icons, ORF-Vorlage
+Resources/            Info.plist, App-Icon, Logo, Werkzeug-Symbole, ORF-Vorlage
+Design/               Skripte, mit denen Symbole und App-Icon gezeichnet wurden
 Tests/                Testdaten und Prüfskripte für die Selbsttests beim Bauen
 ```
 

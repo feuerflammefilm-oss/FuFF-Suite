@@ -43,6 +43,7 @@ cp "$BUILD_DIR/bin/$EXE" "$APP/Contents/MacOS/$EXE"
 find "$BIN_DIR" -maxdepth 1 -name "*.bundle" -exec cp -R {} "$APP/Contents/Resources/" \;
 cp "$BUILD_DIR/ffmpeg/ffmpeg" "$BUILD_DIR/ffmpeg/ffprobe" "$APP/Contents/Resources/"
 cp Resources/ORF_AKMliste_Vorlage.xlsx "$APP/Contents/Resources/"
+cp Resources/Logo.png "$APP/Contents/Resources/SuiteLogo.png"
 for icon in Resources/Icons/*.png; do
   cp "$icon" "$APP/Contents/Resources/Tool-$(basename "$icon")"
 done

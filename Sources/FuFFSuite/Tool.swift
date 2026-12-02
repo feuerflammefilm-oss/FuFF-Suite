@@ -3,14 +3,14 @@ import SwiftUI
 
 /// Die Werkzeuge der FuFF Suite – in der Reihenfolge der Seitenleiste.
 enum Tool: String, CaseIterable, Identifiable {
-    case transcribe, convert, schnittliste, insertliste, dialogliste, akm
+    case transcribe, convert, schnittliste, insertliste, akm, dialogliste
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .transcribe: "Transcribe"
-        case .convert: "Convert"
+        case .transcribe: "Transkription"
+        case .convert: "Umwandlung"
         case .schnittliste: "Schnittliste"
         case .insertliste: "Insertliste"
         case .dialogliste: "Dialogliste"
@@ -38,6 +38,18 @@ enum Tool: String, CaseIterable, Identifiable {
         case .insertliste: "Tool-Insertliste"
         case .dialogliste: "Tool-Dialogliste"
         case .akm: "Tool-AKMListe"
+        }
+    }
+
+    /// Farbe des Ordner-Reiters im Symbol
+    var farbe: Color {
+        switch self {
+        case .transcribe: Color(red: 0.05, green: 0.60, blue: 0.65)
+        case .convert: Color(red: 0.91, green: 0.31, blue: 0.12)
+        case .schnittliste: Color(red: 0.96, green: 0.72, blue: 0.0)
+        case .insertliste: Color(red: 0.66, green: 0.25, blue: 0.55)
+        case .akm: Color(red: 0.11, green: 0.44, blue: 0.82)
+        case .dialogliste: Color(red: 0.42, green: 0.67, blue: 0.23)
         }
     }
 

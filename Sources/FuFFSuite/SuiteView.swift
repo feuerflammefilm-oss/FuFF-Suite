@@ -32,6 +32,8 @@ private struct ToolRail: View {
 
     var body: some View {
         VStack(spacing: 6) {
+            SuiteLogo()
+                .padding(.bottom, 6)
             ForEach(Tool.allCases) { tool in
                 ToolButton(tool: tool, selected: suite.active == tool) { suite.active = tool }
             }
@@ -39,7 +41,7 @@ private struct ToolRail: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 6)
-        .frame(width: 84)
+        .frame(width: 96)
         .background(.bar)
     }
 }
@@ -54,7 +56,7 @@ private struct ToolButton: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 icon
-                    .frame(width: 40, height: 40)
+                    .frame(width: 56, height: 43)
                 Text(tool.title)
                     .font(.caption)
                     .lineLimit(1)
@@ -64,8 +66,13 @@ private struct ToolButton: View {
             .padding(.vertical, 6)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(selected ? Color.accentColor.opacity(0.22) : hover ? Color.primary.opacity(0.07) : .clear)
+                    .fill(selected ? tool.farbe.opacity(0.22) : hover ? Color.primary.opacity(0.07) : .clear)
             )
+            .overlay(alignment: .leading) {
+                if selected {
+                    RoundedRectangle(cornerRadius: 2).fill(tool.farbe).frame(width: 3).padding(.vertical, 8)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -80,6 +87,25 @@ private struct ToolButton: View {
             Image(systemName: tool.systemImage)
                 .font(.system(size: 24))
                 .foregroundStyle(selected ? Color.accentColor : .secondary)
+        }
+    }
+}
+
+/// Logo der Suite oben in der Werkzeugleiste (Filmrolle mit Flamme)
+private struct SuiteLogo: View {
+    var body: some View {
+        VStack(spacing: 2) {
+            if let image = NSImage(named: "SuiteLogo") {
+                Image(nsImage: image)
+                    .renderingMode(.template)
+                    .resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+                    .foregroundStyle(.primary)
+                    .frame(width: 38, height: 38)
+            }
+            Text("FuFF Suite").font(.caption.weight(.heavy))
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(Color(red: 0.96, green: 0.72, blue: 0.0))
+                .frame(width: 44, height: 3)
         }
     }
 }
