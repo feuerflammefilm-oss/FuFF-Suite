@@ -5,16 +5,18 @@ import Foundation
 /// A4, Calibri 12, Kopf (Titel, „Text & Dialogliste“, Autor, Sprecher/in, Länge), dann Tabelle
 /// links Zeit (MM:SS) + Name/Funktion, rechts Text. OFF-Text fett, O-Ton kursiv,
 /// fremdsprachiger O-Ton: Original kursiv, darunter die Übersetzung.
+/// Mehrere Sprecher/innen bzw. Overvoices: Name links, Text in der Farbe der Stimme, Legende im Kopf.
 enum DocxExport {
     static func x(_ s: String) -> String {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
     }
 
-    static func run(_ text: String, bold: Bool = false, italic: Bool = false) -> String {
+    static func run(_ text: String, bold: Bool = false, italic: Bool = false, color: String? = nil) -> String {
         var pr = ""
         if bold { pr += "<w:b/>" }
         if italic { pr += "<w:i/>" }
+        if let color { pr += "<w:color w:val=\"\(color)\"/>" }
         return "<w:r>\(pr.isEmpty ? "" : "<w:rPr>\(pr)</w:rPr>")<w:t xml:space=\"preserve\">\(x(text))</w:t></w:r>"
     }
 
@@ -37,6 +39,18 @@ enum DocxExport {
         if !p.autor.isEmpty { body += para(run("Autor: \(p.autor)")) }
         if !p.regie.isEmpty && p.regie != p.autor { body += para(run("Regie: \(p.regie)")) }
         if !p.sprecher.isEmpty { body += para(run("OFF-Text: \(p.sprecher)")) }
+        let farben = StimmFarben.zuordnung(blocks)
+        if !farben.isEmpty {
+            // Legende: jede Stimme in ihrer Farbe
+            var seen: [String] = []
+            for b in blocks where !b.stimme.isEmpty && farben[b.stimme] != nil && !seen.contains(b.stimme) { seen.append(b.stimme) }
+            var legende = run("Stimmen: ")
+            for (i, s) in seen.enumerated() {
+                let rolle = blocks.contains { $0.stimme == s && $0.art == .sprecher } ? "OFF" : "Overvoice"
+                legende += (i > 0 ? run(" · ") : "") + run("■ \(s)", bold: true, color: farben[s]) + run(" (\(rolle))")
+            }
+            body += para(legende)
+        }
         if let l = laenge, l > 0 { body += para(run("Länge Doku: \(lengthLabel(l))")) }
         body += para("")
 
@@ -49,16 +63,21 @@ enum DocxExport {
         <w:tblGrid><w:gridCol w:w="2662"/><w:gridCol w:w="6959"/></w:tblGrid>
         """
         for b in blocks {
+            let farbe = b.stimme.isEmpty ? nil : farben[b.stimme]
             var left = run(DialogAnalysis.mmss(b.start))
             if b.art == .oton {
                 let lines = b.ohneName ? [] : (b.name.isEmpty ? [b.speaker] : [b.name, b.funktion])   // ohne Person: Stimme aus Transcribe
                 for l in lines where !l.isEmpty { left += "<w:r><w:br/></w:r>" + run(l) }
+                if b.fremd, !b.stimme.isEmpty { left += "<w:r><w:br/></w:r>" + run("OV: \(b.stimme)", color: farbe) }
+            } else if !b.stimme.isEmpty {
+                left += "<w:r><w:br/></w:r>" + run(b.stimme, bold: true, color: farbe)
             }
             var right = ""
             if b.art == .sprecher {
-                right = para(run(b.text, bold: true))
+                right = para(run(b.text, bold: true, color: farbe))
             } else if b.fremd {
-                right = para(run(b.text, italic: true)) + para(run(b.uebersetzung.isEmpty ? "[Übersetzung fehlt]" : b.uebersetzung))
+                right = para(run(b.text, italic: true))
+                    + para(run(b.uebersetzung.isEmpty ? "[Übersetzung fehlt]" : b.uebersetzung, color: farbe))
             } else {
                 right = para(run(b.text, italic: true))
             }

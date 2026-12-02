@@ -105,11 +105,15 @@ private struct FilmMenu: View {
 
     var body: some View {
         Button("Abspielen / Pause") { model.film.togglePlay() }
-            .keyboardShortcut("k", modifiers: .command)
-        Button("1 Sekunde zurück") { model.film.step(seconds: -1) }
+        Button("Rückwärts (J – mehrmals = schneller)") { model.film.shuttle(vorwaerts: false) }
             .keyboardShortcut("j", modifiers: .command)
-        Button("1 Sekunde vor") { model.film.step(seconds: 1) }
+        Button("Anhalten (K)") { model.film.pause() }
+            .keyboardShortcut("k", modifiers: .command)
+        Button("Vorwärts (L – mehrmals = schneller)") { model.film.shuttle(vorwaerts: true) }
             .keyboardShortcut("l", modifiers: .command)
+        Divider()
+        Button("1 Sekunde zurück") { model.film.step(seconds: -1) }
+        Button("1 Sekunde vor") { model.film.step(seconds: 1) }
         Button("1 Bild zurück") { model.film.step(frames: -1) }
             .keyboardShortcut("j", modifiers: [.command, .option])
         Button("1 Bild vor") { model.film.step(frames: 1) }

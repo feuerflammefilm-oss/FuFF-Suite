@@ -172,7 +172,7 @@ struct FilmPane: View {
                     .help("Neuen Eintrag „\(art.label)“ beginnen (⌘\(InsertArt.allCases.firstIndex(of: art)! + 1)) – ausfüllen, an die Stelle fahren, „Jetzt erstellen“")
                 }
             }
-            Text("← → 1 Sekunde · ↑ ↓ 5 Sekunden · J K L · Leertaste spielt ab · Esc beendet das Tippen")
+            Text("← → 1 Sekunde · ↑ ↓ 5 Sekunden · J K L (mehrmals = schneller, beim Tippen mit ⌘) · Leertaste spielt ab · Esc beendet das Tippen")
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
             filmEinstellungen
@@ -243,6 +243,12 @@ struct TimecodeBar: View {
                 .help("1 Sekunde vor (→ oder L)")
             Button { film.step(seconds: 5) } label: { Image(systemName: "goforward.5") }
                 .help("5 Sekunden vor (↑)")
+            if film.rate != 0 && film.rate != 1 {
+                Text(film.rate < 0 ? "◀ \(tempo(-film.rate))" : "▶ \(tempo(film.rate))")
+                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .help("Tempo – J/L mehrmals drücken = schneller, K hält an")
+            }
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
                 TextField("hh:mm:ss", text: $text)
@@ -642,4 +648,9 @@ struct AbspannView: View {
         tcText = model.projekt.tcString(f)
         if model.hasFilm { film.seek(seconds: model.sekunden(f)) }
     }
+}
+
+/// 2 → „2×“, 1.5 → „1,5×“
+func tempo(_ r: Float) -> String {
+    r == r.rounded() ? "\(Int(r))×" : String(format: "%.1f×", r).replacingOccurrences(of: ".", with: ",")
 }

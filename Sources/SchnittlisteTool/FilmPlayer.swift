@@ -11,6 +11,8 @@ final class FilmPlayer: ObservableObject {
     /// Position in Sekunden ab Filmanfang
     @Published private(set) var seconds: Double = 0
     @Published private(set) var isPlaying = false
+    /// Aktuelles Abspieltempo inkl. Richtung (0 = steht, -2 = doppelt rückwärts …)
+    @Published private(set) var rate: Float = 0
     /// Abspieltempo (1, 1.5, 2)
     @Published var speed: Float = 1 {
         didSet { if isPlaying { player.rate = speed } }
@@ -28,6 +30,7 @@ final class FilmPlayer: ObservableObject {
                 if s.isFinite, abs(s - self.seconds) > 0.0001 { self.seconds = s }
                 let playing = self.player.rate != 0
                 if playing != self.isPlaying { self.isPlaying = playing }
+                if self.player.rate != self.rate { self.rate = self.player.rate }
             }
         }
     }
@@ -80,6 +83,25 @@ final class FilmPlayer: ObservableObject {
     }
 
     func step(seconds d: Double) { seek(seconds: seconds + d) }
+
+    /// Genau auf ein Bild springen (Bild `frame` ab Filmanfang) und es zeigen.
+    func seek(frame: Int, fps: Int) {
+        guard fps > 0 else { return }
+        // ein Zehntel Bild hinein, damit sicher dieses Bild und nicht das davor gezeigt wird
+        seek(seconds: (Double(frame) + 0.1) / Double(fps))
+    }
+
+    /// J K L wie am Schnittplatz: L spielt vorwärts, nochmal L = schneller (2×, 4×, 8×),
+    /// J ebenso rückwärts, K hält an.
+    func shuttle(vorwaerts: Bool) {
+        guard let item = player.currentItem else { return }
+        let r = player.rate
+        var neu: Float = vorwaerts ? (r > 0 ? min(r * 2, 8) : 1) : (r < 0 ? max(r * 2, -8) : -1)
+        if neu < 0 && !item.canPlayReverse { player.pause(); step(seconds: -1); return }
+        if neu > 2 && !item.canPlayFastForward { neu = 2 }
+        if neu < -1 && !item.canPlayFastReverse { neu = -1 }
+        player.rate = neu
+    }
 
     // MARK: - Timecode-Spur lesen
 

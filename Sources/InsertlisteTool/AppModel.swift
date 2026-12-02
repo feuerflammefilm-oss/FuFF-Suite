@@ -68,7 +68,7 @@ final class AppModel: ObservableObject {
     /// In der FuFF Suite: false, solange ein anderes Werkzeug vorne ist.
     var isActive = true
 
-    /// ← → 1 Sekunde, ↑ ↓ 5 Sekunden, J K L und Leertaste – immer, außer beim Tippen in einem Textfeld.
+    /// ← → 1 Sekunde, ↑ ↓ 5 Sekunden, J K L (mehrmals = schneller) und Leertaste – immer, außer beim Tippen.
     /// Esc beendet das Tippen (dann gehen die Pfeiltasten wieder an den Film).
     func installKeyMonitor() {
         guard keyMonitor == nil else { return }
@@ -90,9 +90,9 @@ final class AppModel: ObservableObject {
             case 49: self.film.togglePlay()                // Leertaste
             default:
                 switch event.charactersIgnoringModifiers?.lowercased() {
-                case "j": self.film.step(seconds: -1)
-                case "k": self.film.togglePlay()
-                case "l": self.film.step(seconds: 1)
+                case "j": self.film.shuttle(vorwaerts: false)
+                case "k": self.film.pause()
+                case "l": self.film.shuttle(vorwaerts: true)
                 default: return event
                 }
             }

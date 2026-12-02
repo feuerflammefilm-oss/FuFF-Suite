@@ -11,6 +11,8 @@ final class FilmPlayer: ObservableObject {
     let player = AVPlayer()
     @Published private(set) var seconds: Double = 0
     @Published private(set) var isPlaying = false
+    /// Aktuelles Abspieltempo inkl. Richtung (0 = steht, -2 = doppelt rückwärts …)
+    @Published private(set) var rate: Float = 0
     @Published private(set) var url: URL?
     @Published private(set) var dauer: Double = 0
 
@@ -28,6 +30,7 @@ final class FilmPlayer: ObservableObject {
         if s.isFinite, abs(s - seconds) > 0.0001 { seconds = s }
         let playing = player.rate != 0
         if playing != isPlaying { isPlaying = playing }
+        if player.rate != rate { rate = player.rate }
     }
 
     struct Info {
@@ -79,6 +82,18 @@ final class FilmPlayer: ObservableObject {
     }
 
     func step(seconds d: Double) { seek(seconds: seconds + d) }
+
+    /// J K L wie am Schnittplatz: L spielt vorwärts, nochmal L = schneller (2×, 4×, 8×),
+    /// J ebenso rückwärts, K hält an.
+    func shuttle(vorwaerts: Bool) {
+        guard let item = player.currentItem else { return }
+        let r = player.rate
+        var neu: Float = vorwaerts ? (r > 0 ? min(r * 2, 8) : 1) : (r < 0 ? max(r * 2, -8) : -1)
+        if neu < 0 && !item.canPlayReverse { player.pause(); step(seconds: -1); return }
+        if neu > 2 && !item.canPlayFastForward { neu = 2 }
+        if neu < -1 && !item.canPlayFastReverse { neu = -1 }
+        player.rate = neu
+    }
 
     func step(frames n: Int) {
         guard let item = player.currentItem else { return }

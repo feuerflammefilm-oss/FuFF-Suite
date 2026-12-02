@@ -62,20 +62,52 @@ private struct PlaybackMenu: View {
     @ObservedObject var store: ProjectStore
 
     var body: some View {
+        Picker("Tasten", selection: $store.tastenModus) {
+            Text("±1 s / ±5 s (Pfeiltasten)").tag(ProjectStore.TastenModus.analog)
+            Text("J K L wie am Schnittplatz").tag(ProjectStore.TastenModus.jkl)
+        }
+        .pickerStyle(.inline)
+        Divider()
         Button("Abspielen / Anhalten") { store.player.togglePlay() }
             .keyboardShortcut(.space, modifiers: .option)
+        if store.tastenModus == .jkl {
+            Button("Rückwärts (J – mehrmals = schneller)") { store.player.shuttle(vorwaerts: false) }
+                .keyboardShortcut("j", modifiers: .option)
+            Button("Anhalten (K)") { store.player.pause() }
+                .keyboardShortcut("k", modifiers: .option)
+            Button("Vorwärts (L – mehrmals = schneller)") { store.player.shuttle(vorwaerts: true) }
+                .keyboardShortcut("l", modifiers: .option)
+        }
         Divider()
-        Button("1 s zurück (←)") { store.player.step(seconds: -1) }
-            .keyboardShortcut(.leftArrow, modifiers: .option)
-        Button("1 s vor (→)") { store.player.step(seconds: 1) }
-            .keyboardShortcut(.rightArrow, modifiers: .option)
-        Button("5 s zurück (↑)") { store.player.step(seconds: -5) }
-            .keyboardShortcut(.upArrow, modifiers: .option)
-        Button("5 s vor (↓)") { store.player.step(seconds: 5) }
-            .keyboardShortcut(.downArrow, modifiers: .option)
-        Button("1 Bild zurück") { store.player.step(seconds: -1 / Double(store.project.fps)) }
+        Button("Voriger Schnitt (A\(store.tastenModus == .jkl ? " / ↑" : ""))") { store.springeZuSchnitt(vorwaerts: false) }
+            .keyboardShortcut("a", modifiers: .option)
+        Button("Nächster Schnitt (S\(store.tastenModus == .jkl ? " / ↓" : ""))") { store.springeZuSchnitt(vorwaerts: true) }
+            .keyboardShortcut("s", modifiers: .option)
+        Divider()
+        if store.tastenModus == .analog {
+            Button("1 s zurück (←)") { store.player.step(seconds: -1) }
+                .keyboardShortcut(.leftArrow, modifiers: .option)
+            Button("1 s vor (→)") { store.player.step(seconds: 1) }
+                .keyboardShortcut(.rightArrow, modifiers: .option)
+            Button("5 s zurück (↑)") { store.player.step(seconds: -5) }
+                .keyboardShortcut(.upArrow, modifiers: .option)
+            Button("5 s vor (↓)") { store.player.step(seconds: 5) }
+                .keyboardShortcut(.downArrow, modifiers: .option)
+        } else {
+            Button("1 s zurück") { store.player.step(seconds: -1) }
+            Button("1 s vor") { store.player.step(seconds: 1) }
+            Button("Voriger Schnitt") { store.springeZuSchnitt(vorwaerts: false) }
+                .keyboardShortcut(.upArrow, modifiers: .option)
+            Button("Nächster Schnitt") { store.springeZuSchnitt(vorwaerts: true) }
+                .keyboardShortcut(.downArrow, modifiers: .option)
+        }
+        Button("1 Bild zurück\(store.tastenModus == .jkl ? " (←)" : "")") {
+            store.player.pause(); store.player.seek(frame: max(0, store.playheadFrame - store.project.filmStart - 1), fps: store.project.fps)
+        }
             .keyboardShortcut(.leftArrow, modifiers: [.option, .shift])
-        Button("1 Bild vor") { store.player.step(seconds: 1 / Double(store.project.fps)) }
+        Button("1 Bild vor\(store.tastenModus == .jkl ? " (→)" : "")") {
+            store.player.pause(); store.player.seek(frame: store.playheadFrame - store.project.filmStart + 1, fps: store.project.fps)
+        }
             .keyboardShortcut(.rightArrow, modifiers: [.option, .shift])
         Divider()
         Button("Tempo 1×") { store.player.speed = 1 }

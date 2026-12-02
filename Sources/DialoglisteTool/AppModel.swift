@@ -215,7 +215,7 @@ final class AppModel: ObservableObject {
     }
 
     func setSpeaker(_ label: String, _ s: SpeakerSetting) {
-        session.sprecherZuordnung[label] = s.rolle == .auto ? nil : s
+        session.sprecherZuordnung[label] = (s.rolle == .auto && s.stimme.isEmpty) ? nil : s
     }
 }
 

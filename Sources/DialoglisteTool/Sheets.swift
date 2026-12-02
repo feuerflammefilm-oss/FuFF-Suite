@@ -154,8 +154,8 @@ struct SpeakerSheet: View {
             }
             VStack(alignment: .leading, spacing: 4) {
             Menu(label(set)) {
-                Button("Automatisch") { model.setSpeaker(s.label, SpeakerSetting()) }
-                Button("OFF-Text") { model.setSpeaker(s.label, SpeakerSetting(rolle: .sprecher)) }
+                Button("Automatisch") { model.setSpeaker(s.label, SpeakerSetting(stimme: set.stimme)) }
+                Button("OFF-Text") { model.setSpeaker(s.label, SpeakerSetting(rolle: .sprecher, stimme: set.rolle == .sprecher ? set.stimme : "")) }
                 Button("Unbekannt") { model.setSpeaker(s.label, SpeakerSetting(rolle: .unbekannt)) }
                 Divider()
                 ForEach(model.personenNamen) { p in
@@ -174,9 +174,29 @@ struct SpeakerSheet: View {
                 TextField("Funktion", text: Binding(get: { set.funktion }, set: { v in
                     var n = set; n.funktion = v; model.setSpeaker(s.label, n) })).textFieldStyle(.roundedBorder)
             }
+            if set.rolle == .sprecher {
+                stimmFeld(s.label, set, "Sprecher/in (Name)",
+                          hilfe: "Wer den OFF-Text spricht – steht in der Dialogliste links. Bei mehreren Sprecher/innen bekommt jede eine eigene Farbe.")
+            } else if set.rolle != .unbekannt {
+                stimmFeld(s.label, set, "Overvoice (nur bei Fremdsprache)",
+                          hilfe: "Wer die Übersetzung dieser Person spricht. Jede Overvoice bekommt in der Dialogliste eine eigene Farbe.")
+            }
             }
             .frame(width: 260)
         }
+    }
+
+    /// Name der Stimme (Sprecher/in oder Overvoice) mit Farbpunkt wie in der Word-Datei
+    private func stimmFeld(_ label: String, _ set: SpeakerSetting, _ titel: String, hilfe: String) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(StimmFarben.zuordnung(model.blocks)[set.stimme].map { Color(hex: $0) } ?? Color.clear)
+                .overlay(Circle().strokeBorder(Color.secondary.opacity(0.4)))
+                .frame(width: 12, height: 12)
+            TextField(titel, text: Binding(get: { set.stimme }, set: { v in
+                var n = set; n.stimme = v; model.setSpeaker(label, n) })).textFieldStyle(.roundedBorder)
+        }
+        .help(hilfe)
     }
 
     private func label(_ s: SpeakerSetting) -> String {
@@ -186,5 +206,13 @@ struct SpeakerSheet: View {
         case .unbekannt: return "Unbekannt"
         case .person: return s.name.isEmpty ? "Eigener Name …" : s.name
         }
+    }
+}
+
+extension Color {
+    /// „1F5FBF“ → Farbe
+    init(hex: String) {
+        let v = UInt32(hex, radix: 16) ?? 0
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 }

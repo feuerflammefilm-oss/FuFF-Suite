@@ -261,13 +261,50 @@ final class ProjectStore: ObservableObject {
         }
     }
 
-    // MARK: - Pfeiltasten
+    // MARK: - Tasten
+
+    /// Wie der Film mit der Tastatur bewegt wird
+    enum TastenModus: String, CaseIterable, Identifiable {
+        /// ←/→ ±1 s, ↑/↓ ±5 s
+        case analog
+        /// J K L wie am Schnittplatz, ←/→ ±1 Bild, ↑/↓ von Schnitt zu Schnitt
+        case jkl
+        var id: String { rawValue }
+        var label: String { self == .analog ? "±1 s / ±5 s" : "J K L" }
+    }
+
+    @Published var tastenModus: TastenModus =
+        TastenModus(rawValue: UserDefaults.standard.string(forKey: "schnittliste.tasten") ?? "") ?? .analog {
+        didSet { UserDefaults.standard.set(tastenModus.rawValue, forKey: "schnittliste.tasten") }
+    }
+
+    /// Alle Schnitte der EDL (Sendungs-Timecode in Frames), die im Film liegen
+    var schnittFrames: [Int] {
+        let p = project
+        var cuts = Set(p.shots.flatMap { [$0.recordIn, $0.recordOut] })
+        if cuts.isEmpty { cuts = Set(p.rows.map(\.start)) }      // ohne EDL: Zeilenanfänge
+        let ende = p.filmDuration > 0 ? p.filmStart + p.filmDuration : Int.max
+        return cuts.filter { $0 >= p.filmStart && $0 < ende }.sorted()
+    }
+
+    /// Zum vorigen / nächsten Schnitt springen – der Film hält an und zeigt das erste Bild des neuen Schnitts.
+    func springeZuSchnitt(vorwaerts: Bool) {
+        guard project.filmPath != nil else { return }
+        let jetzt = playheadFrame
+        let cuts = schnittFrames
+        guard let ziel = vorwaerts ? cuts.first(where: { $0 > jetzt }) : cuts.last(where: { $0 < jetzt }) else {
+            NSSound.beep(); return
+        }
+        player.pause()
+        player.seek(frame: ziel - project.filmStart, fps: project.fps)
+    }
 
     private var keyMonitor: Any?
     /// In der FuFF Suite: false, solange ein anderes Werkzeug vorne ist.
     var isActive = true
 
-    /// ←/→ = 1 s, ↑/↓ = 5 s im Film – außer während in einem Textfeld getippt wird.
+    /// Tasten ohne ⌘/⌥ im Film – außer während in einem Textfeld getippt wird:
+    /// Analog: ←/→ = 1 s, ↑/↓ = 5 s. JKL: J K L, ←/→ = 1 Bild, ↑/↓ = Schnitt. Immer: A/S = voriger/nächster Schnitt.
     func installArrowKeys() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -277,12 +314,25 @@ final class ProjectStore: ObservableObject {
             guard mods.isEmpty, self.project.filmPath != nil,
                   let window = event.window, window.isKeyWindow, window.attachedSheet == nil,
                   !(window.firstResponder is NSText) else { return event }
-            switch event.keyCode {
-            case 123: self.player.step(seconds: -1)   // ←
-            case 124: self.player.step(seconds: 1)    // →
-            case 126: self.player.step(seconds: -5)   // ↑
-            case 125: self.player.step(seconds: 5)    // ↓
-            default: return event
+            let bild = self.playheadFrame - self.project.filmStart
+            switch (self.tastenModus, event.keyCode) {
+            case (.analog, 123): self.player.step(seconds: -1)   // ←
+            case (.analog, 124): self.player.step(seconds: 1)    // →
+            case (.analog, 126): self.player.step(seconds: -5)   // ↑
+            case (.analog, 125): self.player.step(seconds: 5)    // ↓
+            case (.jkl, 123): self.player.pause(); self.player.seek(frame: max(0, bild - 1), fps: self.project.fps)   // ← 1 Bild
+            case (.jkl, 124): self.player.pause(); self.player.seek(frame: bild + 1, fps: self.project.fps)          // → 1 Bild
+            case (.jkl, 126): self.springeZuSchnitt(vorwaerts: false)                 // ↑ voriger Schnitt
+            case (.jkl, 125): self.springeZuSchnitt(vorwaerts: true)                  // ↓ nächster Schnitt
+            default:
+                switch (self.tastenModus, event.charactersIgnoringModifiers?.lowercased()) {
+                case (_, "a"): self.springeZuSchnitt(vorwaerts: false)
+                case (_, "s"): self.springeZuSchnitt(vorwaerts: true)
+                case (.jkl, "j"): self.player.shuttle(vorwaerts: false)
+                case (.jkl, "k"): self.player.pause()
+                case (.jkl, "l"): self.player.shuttle(vorwaerts: true)
+                default: return event
+                }
             }
             return nil
         }

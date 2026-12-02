@@ -106,6 +106,18 @@ struct LoggingPanel: View {
                 .labelsHidden()
                 .frame(width: 140)
                 .help("Abspieltempo (⌥1, ⌥2, ⌥3)")
+                if player.rate != 0 && player.rate != player.speed {
+                    Text(player.rate < 0 ? "◀ \(tempoLabel(-player.rate))" : "▶ \(tempoLabel(player.rate))")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
+                Picker("", selection: $store.tastenModus) {
+                    ForEach(ProjectStore.TastenModus.allCases) { m in Text(m.label).tag(m) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 160)
+                .help("Tasten: Pfeile ±1 s / ±5 s – oder J K L wie am Schnittplatz (←/→ 1 Bild, ↑/↓ von Schnitt zu Schnitt). A/S springen immer zum vorigen/nächsten Schnitt.")
                 Spacer()
                 Button("OT") { store.insertOT(); focused = true }
                     .help("„OT Name“ einsetzen – Name aus dem Transkript (⌃O)")
@@ -113,7 +125,9 @@ struct LoggingPanel: View {
                     .keyboardShortcut(.return, modifiers: .command)
                     .help("Zeile hier beenden, neue beginnt (⏎ im Textfeld oder ⌘⏎)")
             }
-            Text("⏎ Schnitt · ⇥ Vorschlag · ⌥␣ Start/Stopp · ←/→ ±1 s · ↑/↓ ±5 s (beim Tippen mit ⌥) · ⌃←/→ Schnitt ±1 Frame · ⌘D wie vorige")
+            Text(store.tastenModus == .analog
+                 ? "⏎ Schnitt · ⇥ Vorschlag · ⌥␣ Start/Stopp · ←/→ ±1 s · ↑/↓ ±5 s · A/S Schnitt zurück/vor (beim Tippen mit ⌥) · ⌃←/→ Schnitt ±1 Frame · ⌘D wie vorige"
+                 : "⏎ Schnitt · ⇥ Vorschlag · J K L (mehrmals = schneller) · ←/→ 1 Bild · ↑/↓ oder A/S Schnitt zurück/vor (beim Tippen mit ⌥) · ⌘D wie vorige")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
@@ -204,4 +218,9 @@ struct TimelineBar: View {
             })
         }
     }
+}
+
+/// 2 → „2×“, 1.5 → „1,5×“
+func tempoLabel(_ r: Float) -> String {
+    r == r.rounded() ? "\(Int(r))×" : String(format: "%.1f×", r).replacingOccurrences(of: ".", with: ",")
 }

@@ -25,6 +25,8 @@ struct Block: Codable, Identifiable, Hashable {
     var uebersetzung = ""
     var artQuelle = ""
     var ohneName = false            // bewusst ohne Namen (in Transcribe „ohne Insert“ o. ä.)
+    /// Wer spricht: beim OFF-Text die Sprecherin / der Sprecher, beim fremdsprachigen O-Ton die Overvoice
+    var stimme = ""
 
     var offen: [String] {
         var o: [String] = []
@@ -53,6 +55,41 @@ struct SpeakerSetting: Codable, Hashable {
     var rolle: Rolle = .auto
     var name = ""
     var funktion = ""
+    /// OFF-Text: Name der Sprecherin / des Sprechers. Person: wer die Übersetzung als Overvoice spricht.
+    var stimme = ""
+}
+
+extension SpeakerSetting {
+    enum CodingKeys: String, CodingKey { case rolle, name, funktion, stimme }
+
+    /// Tolerant: ältere .fuffdialog-Dateien haben noch keine Stimme.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rolle = try c.decodeIfPresent(Rolle.self, forKey: .rolle) ?? .auto
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        funktion = try c.decodeIfPresent(String.self, forKey: .funktion) ?? ""
+        stimme = try c.decodeIfPresent(String.self, forKey: .stimme) ?? ""
+    }
+}
+
+/// Farben für Sprecher/innen und Overvoices – gut lesbar auf weißem Papier, auch im Ausdruck unterscheidbar.
+enum StimmFarben {
+    static let palette = ["1F5FBF", "C0392B", "2E7D32", "7B1FA2", "D35400", "00838F", "6D4C41", "AD1457"]
+
+    /// Stimmen in der Reihenfolge ihres ersten Auftretens → Farbe (Hex ohne #).
+    /// Gefärbt wird erst ab zwei Stimmen oder sobald eine Overvoice vorkommt.
+    static func zuordnung(_ blocks: [Block]) -> [String: String] {
+        var order: [String] = []
+        var overvoice = false
+        for b in blocks {
+            let s = b.stimme.trimmingCharacters(in: .whitespaces)
+            guard !s.isEmpty, b.art == .sprecher || b.fremd else { continue }
+            if b.art == .oton { overvoice = true }
+            if !order.contains(s) { order.append(s) }
+        }
+        guard order.count >= 2 || overvoice else { return [:] }
+        return Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, palette[$0 % palette.count]) })
+    }
 }
 
 struct SpeakerInfo: Identifiable, Hashable {
@@ -386,6 +423,8 @@ enum DialogAnalysis {
                 if let v = o.uebersetzung { b.uebersetzung = v }
             }
             if b.art == .sprecher { b.name = ""; b.funktion = ""; b.nameQuelle = "" }
+            // Sprecher/in bzw. Overvoice aus der Zuordnung der Stimme
+            b.stimme = (b.art == .sprecher || b.fremd) ? set.stimme.trimmingCharacters(in: .whitespaces) : ""
             blocks[i] = b
         }
         if !input.personen.isEmpty && clipHits == 0 && !input.events.isEmpty && !input.personen.contains(where: { $0.zeit != nil }) {

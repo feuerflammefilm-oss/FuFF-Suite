@@ -30,7 +30,20 @@ enum CLI {
                 case "--film": if let v = next() { files.append(URL(fileURLWithPath: v)) }
                 case "--sprecherspur": if let v = next() { spuren.append(v) }
                 case "--keine-spur": spuren = ["-"]
-                case "--offtext": if let v = next() { s.sprecherZuordnung[v] = SpeakerSetting(rolle: .sprecher) }
+                case "--offtext":
+                    // „Sprecher 1“ oder „Sprecher 1=Anna Muster“ (mit Namen der Sprecherin)
+                    if let v = next() {
+                        let p = v.split(separator: "=", maxSplits: 1).map(String.init)
+                        s.sprecherZuordnung[p[0]] = SpeakerSetting(rolle: .sprecher, stimme: p.count > 1 ? p[1] : "")
+                    }
+                case "--overvoice":
+                    // „Sprecher 3=Max Muster“: Übersetzung dieser Stimme spricht Max Muster
+                    if let v = next(), let eq = v.firstIndex(of: "=") {
+                        let label = String(v[..<eq])
+                        var set = s.sprecherZuordnung[label] ?? SpeakerSetting()
+                        set.stimme = String(v[v.index(after: eq)...])
+                        s.sprecherZuordnung[label] = set
+                    }
                 case "--filmstart": if let v = next() { s.filmStartTC = v }
                 case "--rate": if let v = next(), let r = FrameRate.byLabel(v) { s.bildrate = r.label }
                 case "--person":
