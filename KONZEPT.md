@@ -1,6 +1,12 @@
-# FuFF Suite – Konzept
+# FuFF Suite for Directors – Konzept
 
 Stand: 8. Dezember 2026 · Grundlage für alle weiteren Programmieraufträge
+
+Dieses Repo (Zweig `main`) ist die **FuFF Suite for Directors**: die Mac-App für Gestaltung, Redaktion und Regie.
+Die **FuFF Suite for Producers** (Web, Team-Zugänge, Rollen, Dispo) ist ein eigenes, späteres Vorhaben; ihr Entwurf liegt im Zweig `producers`.
+Beide sollen später dasselbe Projektdatenformat verstehen.
+
+**Leitregel (aus den Grundsätzen vom 2. Dezember):** Jede Information wird genau einmal erfasst. Listen sind daraus errechnete Ansichten.
 
 ## Ziel
 
@@ -9,7 +15,7 @@ Man arbeitet nicht mehr „in einem Werkzeug“, sondern **in einem Projekt** (e
 Alles, was mehrere Listen brauchen, wird **einmal** eingegeben.
 
 **Zielgruppe 1.0:** Gestaltung, Redaktion, Regie.
-**Zielgruppe 2.0:** Produktionsfirmen.
+**Später:** FuFF Suite for Producers, für Produktionsfirmen.
 
 ## Was in die Suite gehört – und was nicht
 
@@ -98,7 +104,7 @@ Ein Fenster „Exportieren“ mit:
 - **Film mit mehreren Tonspuren:** Getrennte Tonspuren im Film (.mov) lesen, analog zur Spurbelegung. Voraussetzung: Der Cutter exportiert die Spuren getrennt und nicht als Stereo-Mix.
 - **Musikerkennung (ShazamKit) für die AKM-Liste:** Braucht den Entwickler-Account. Erkennt vor allem kommerzielle Musik, bei Library-Musik (APM u. Ä.) nur eingeschränkt. Am besten zusammen mit getrennten Musikspuren.
 
-## FuFF Suite 2.0 – für Produktionsfirmen
+## Später: FuFF Suite for Producers
 
 - Reihen mit mehreren Folgen (z. B. vorausgefüllte Regie, Firma)
 - **Stabliste** als Export für Förderstellen (die Daten liegen schon ab 1.0 vor)
