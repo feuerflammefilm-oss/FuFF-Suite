@@ -55,7 +55,7 @@ Rolle, Funktion und Abspann-Häkchen werden schon in 1.0 gespeichert, damit die 
 ### 4. Projektordner und Projektdateien
 Ein Projekt ist **ein Ordner**, der alles enthält, was die Listen brauchen. Er bleibt vollständig, auch wenn Originale verschoben werden, und lässt sich weitergeben.
 - **EDL** und **Transkript** (CSV aus FuFF Transcribe) werden beim Hinzufügen **in den Projektordner kopiert**.
-- **Film:** Die Suite holt ihn als **Arbeitskopie** in den Projektordner (720p, H.264). Dabei bleiben **Start-Timecode und Bildrate** des Originals erhalten, sonst passt der Film nicht mehr zur EDL. Getrennte Tonspuren bleiben getrennt (Grundlage für den Mehrspur-Film später).
+- **Film:** wird nur **verknüpft**, egal wo er liegt und in welchem Format. Die Suite muss nur darauf zugreifen können. Wer will, legt ihn selbst in den Projektordner. Findet die Suite den Film nicht mehr, bietet sie an, ihn neu zu verknüpfen.
 - Unterordner für Exporte; der Export-Verlauf liegt im Projekt.
 
 ### 5. Fassungen
