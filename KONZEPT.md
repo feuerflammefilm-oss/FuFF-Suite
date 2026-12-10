@@ -52,9 +52,11 @@ Jede Person hat:
 Die **Funktion setzt die Häkchen vor** (Kamera → Abspann; Regie → Abspann, AKM, Schnittliste; Protagonist/in → Insert, Dialogliste). Jedes Häkchen bleibt von Hand änderbar.
 Rolle, Funktion und Abspann-Häkchen werden schon in 1.0 gespeichert, damit die Stabliste in 2.0 nur ein zusätzlicher Export ist.
 
-### 4. Projektdateien
-- **Film** (Movie): einmal zuordnen, alle Listen nutzen ihn
-- **Transkript** (CSV aus FuFF Transcribe): einmal zuordnen
+### 4. Projektordner und Projektdateien
+Ein Projekt ist **ein Ordner**, der alles enthält, was die Listen brauchen. Er bleibt vollständig, auch wenn Originale verschoben werden, und lässt sich weitergeben.
+- **EDL** und **Transkript** (CSV aus FuFF Transcribe) werden beim Hinzufügen **in den Projektordner kopiert**.
+- **Film:** Die Suite holt ihn als **Arbeitskopie** in den Projektordner (720p, H.264). Dabei bleiben **Start-Timecode und Bildrate** des Originals erhalten, sonst passt der Film nicht mehr zur EDL. Getrennte Tonspuren bleiben getrennt (Grundlage für den Mehrspur-Film später).
+- Unterordner für Exporte; der Export-Verlauf liegt im Projekt.
 
 ### 5. Fassungen
 - Mehrere Fassungen pro Projekt, z. B. Rohschnitt, Abnahme, Sendefassung
