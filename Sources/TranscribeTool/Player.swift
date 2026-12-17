@@ -1,5 +1,7 @@
 import AVFoundation
+import AVKit
 import Foundation
+import SwiftUI
 
 @MainActor
 final class Player: ObservableObject {
@@ -7,8 +9,10 @@ final class Player: ObservableObject {
     @Published var duration: Double = 0
     @Published var isPlaying = false
     @Published var rate: Float = 1.0
+    /// Hat die Quelle ein Bild? Dann zeigt die Transkription ein kleines Filmfenster.
+    @Published private(set) var hatBild = false
 
-    private var player: AVPlayer?
+    private(set) var player: AVPlayer?
     private var observer: Any?
     private(set) var url: URL?
 
@@ -27,6 +31,11 @@ final class Player: ObservableObject {
         }
         player = p
         currentTime = 0
+        hatBild = false
+        Task { [weak self] in
+            let bild = ((try? await AVURLAsset(url: url).loadTracks(withMediaType: .video)) ?? []).isEmpty == false
+            await MainActor.run { if self?.url == url { self?.hatBild = bild } }
+        }
     }
 
     func stop() {
@@ -62,5 +71,22 @@ final class Player: ObservableObject {
     func setRate(_ r: Float) {
         rate = r
         if let player, player.rate > 0 { player.rate = r }
+    }
+}
+
+/// Filmbild zur Transkription – läuft mit dem Ton mit und springt mit, wenn man in den Text klickt.
+struct FilmFenster: NSViewRepresentable {
+    let player: AVPlayer?
+
+    func makeNSView(context: Context) -> AVPlayerView {
+        let v = AVPlayerView()
+        v.controlsStyle = .none
+        v.videoGravity = .resizeAspect
+        v.player = player
+        return v
+    }
+
+    func updateNSView(_ v: AVPlayerView, context: Context) {
+        if v.player !== player { v.player = player }
     }
 }

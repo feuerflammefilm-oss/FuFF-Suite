@@ -344,12 +344,23 @@ final class AppModel: ObservableObject {
         let gefunden = TranskriptPersonen.personen(utts)
         let vorhanden = Set(projekt.inserts.filter { $0.art == .person }.map { $0.zeile1.lowercased() })
         var neu: [Insert] = []
-        for g in gefunden where !vorhanden.contains(g.name.lowercased()) {
-            let tc = projekt.startFrames + Int((g.zeit * rate.fps).rounded())
+        var p = projekt
+        for g in gefunden {
+            let tc = p.startFrames + Int((g.zeit * rate.fps).rounded())
+            if vorhanden.contains(g.name.lowercased()) {
+                // Schon in der Liste (z. B. aus dem Projekt), aber noch ohne Timecode: erster Auftritt im Transkript
+                for i in p.inserts.indices where p.inserts[i].art == .person
+                    && p.inserts[i].zeile1.lowercased() == g.name.lowercased() && p.inserts[i].tc == nil {
+                    p.inserts[i].tc = tc
+                    if p.inserts[i].zeile2.isEmpty { p.inserts[i].zeile2 = g.funktion }
+                }
+                continue
+            }
             neu.append(Insert(art: .person, tc: tc, zeile1: g.name, zeile2: g.funktion,
                               bemerkung: g.funktion.isEmpty ? "Funktion fehlt" : ""))
         }
-        projekt.inserts += neu
+        p.inserts += neu
+        projekt = p
         if gefunden.isEmpty {
             return "Transkript \(url.lastPathComponent): keine benannten Personen (in FuFF Transcribe Sprecher umbenennen, z. B. „Anna Huber, Entomologin“)."
         }

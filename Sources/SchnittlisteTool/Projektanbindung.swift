@@ -31,6 +31,8 @@ extension ProjectStore {
             }
         }
         if project.sources.isEmpty { project.fps = d.bildrate.nominal }
+        // Sprechernamen aus der Transkription (für „OT“ und den gesprochenen Text) immer frisch lesen
+        reloadTranscripts()
 
         if let f = d.film, project.filmPath != f.path || player.url == nil, angewendet["film"] != d.filmKennung {
             loadFilm(f)

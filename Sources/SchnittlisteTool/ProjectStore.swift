@@ -305,8 +305,10 @@ final class ProjectStore: ObservableObject {
     /// In der FuFF Suite: false, solange ein anderes Werkzeug vorne ist.
     var isActive = true
 
-    /// Tasten ohne ⌘/⌥ im Film – außer während in einem Textfeld getippt wird:
-    /// Analog: ←/→ = 1 s, ↑/↓ = 5 s. JKL: J K L, ←/→ = 1 Bild, ↑/↓ = Schnitt. Immer: A/S = voriger/nächster Schnitt.
+    /// Tasten ohne ⌘/⌥ im Film. Analog: ←/→ = 1 s, ↑ = 5 s vor, ↓ = 5 s zurück. JKL: J K L, ←/→ = 1 Bild,
+    /// ↑ = nächster, ↓ = voriger Schnitt. Immer: A/S = voriger/nächster Schnitt.
+    /// Beim Tippen in einer einzeiligen Beschreibung gelten ↑/↓ trotzdem für den Film (dort haben sie sonst
+    /// keine Aufgabe); ←/→ bewegen beim Tippen den Cursor – Esc beendet das Tippen.
     func installArrowKeys() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -314,18 +316,23 @@ final class ProjectStore: ObservableObject {
             let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
                 .subtracting([.numericPad, .function])
             guard mods.isEmpty, self.project.filmPath != nil,
-                  let window = event.window, window.isKeyWindow, window.attachedSheet == nil,
-                  !(window.firstResponder is NSText) else { return event }
+                  let window = event.window, window.isKeyWindow, window.attachedSheet == nil else { return event }
+            if let text = window.firstResponder as? NSTextView {
+                // Esc beendet das Tippen, danach gehören alle Tasten wieder dem Film
+                if event.keyCode == 53 { window.makeFirstResponder(nil); return nil }
+                // Einzeiliges Feld: nur ↑/↓ gehen an den Film, alles andere ist Text
+                guard text.isFieldEditor, event.keyCode == 126 || event.keyCode == 125 else { return event }
+            }
             let bild = self.playheadFrame - self.project.filmStart
             switch (self.tastenModus, event.keyCode) {
             case (.analog, 123): self.player.step(seconds: -1)   // ←
             case (.analog, 124): self.player.step(seconds: 1)    // →
-            case (.analog, 126): self.player.step(seconds: -5)   // ↑
-            case (.analog, 125): self.player.step(seconds: 5)    // ↓
+            case (.analog, 126): self.player.step(seconds: 5)    // ↑ 5 s vor
+            case (.analog, 125): self.player.step(seconds: -5)   // ↓ 5 s zurück
             case (.jkl, 123): self.player.pause(); self.player.seek(frame: max(0, bild - 1), fps: self.project.fps)   // ← 1 Bild
             case (.jkl, 124): self.player.pause(); self.player.seek(frame: bild + 1, fps: self.project.fps)          // → 1 Bild
-            case (.jkl, 126): self.springeZuSchnitt(vorwaerts: false)                 // ↑ voriger Schnitt
-            case (.jkl, 125): self.springeZuSchnitt(vorwaerts: true)                  // ↓ nächster Schnitt
+            case (.jkl, 126): self.springeZuSchnitt(vorwaerts: true)                  // ↑ nächster Schnitt
+            case (.jkl, 125): self.springeZuSchnitt(vorwaerts: false)                 // ↓ voriger Schnitt
             default:
                 switch (self.tastenModus, event.charactersIgnoringModifiers?.lowercased()) {
                 case (_, "a"): self.springeZuSchnitt(vorwaerts: false)

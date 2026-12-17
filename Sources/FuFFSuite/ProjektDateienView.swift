@@ -1,4 +1,5 @@
 import AppKit
+import AVKit
 import FuFFCore
 import SwiftUI
 
@@ -63,10 +64,24 @@ struct ProjektDateienView: View {
                 Button(projekt.filmPfad == nil ? "Film verknüpfen …" : "Anderen Film …") { projekte.filmVerknuepfen() }
             }
             .padding(8)
+            if let pfad = projekt.filmPfad, !pfad.isEmpty, projekte.ordner?.filmGefunden == true {
+                FilmVorschau(url: URL(fileURLWithPath: pfad))
+                    .frame(maxWidth: 640)
+                    .frame(height: 300)
+                    .padding([.horizontal, .bottom], 8)
+            }
         }
     }
 
     // MARK: Fassungen
+
+    /// Name einer Fassung zum Bearbeiten (erscheint so in Dateinamen und Export-Verlauf)
+    private func fassungsName(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { projekt.fassungen.first { $0.id == id }?.name ?? "" },
+            set: { neu in if let i = projekt.fassungen.firstIndex(where: { $0.id == id }) { projekt.fassungen[i].name = neu } }
+        )
+    }
 
     private var fassungenBox: some View {
         GroupBox("Fassungen (EDL)") {
@@ -81,7 +96,10 @@ struct ProjektDateienView: View {
                             Image(systemName: f.id == projekt.aktuelleFassung?.id ? "largecircle.fill.circle" : "circle")
                                 .foregroundStyle(f.id == projekt.aktuelleFassung?.id ? Color.accentColor : .secondary)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(f.name).fontWeight(f.id == projekt.aktuelleFassung?.id ? .semibold : .regular)
+                                TextField("Name der Fassung", text: fassungsName(f.id))
+                                    .textFieldStyle(.plain)
+                                    .fontWeight(f.id == projekt.aktuelleFassung?.id ? .semibold : .regular)
+                                    .help("Klicken, um die Fassung umzubenennen – z. B. Rohschnitt, Abnahme, Endschnitt, Sendefassung")
                                 Text(f.edlDateien.map { URL(fileURLWithPath: $0).lastPathComponent }.joined(separator: ", ")
                                      + " · \(f.bildrate) B/s · " + f.angelegt.formatted(date: .abbreviated, time: .shortened))
                                     .font(.caption).foregroundStyle(.secondary)
@@ -276,5 +294,25 @@ struct SpurbelegungTabelle: View {
 
     private func kategorie(_ spur: String) -> Binding<SpurKategorie?> {
         Binding(get: { projekt.spurbelegung[spur] }, set: { projekt.spurbelegung[spur] = $0 })
+    }
+}
+
+/// Kleine Vorschau des verknüpften Films in der Projektansicht
+private struct FilmVorschau: View {
+    let url: URL
+    @State private var player = AVPlayer()
+
+    var body: some View {
+        VideoPlayer(player: player)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .onAppear { laden() }
+            .onChange(of: url) { _ in laden() }
+            .onDisappear { player.pause() }
+    }
+
+    private func laden() {
+        if (player.currentItem?.asset as? AVURLAsset)?.url != url {
+            player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        }
     }
 }

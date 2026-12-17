@@ -38,11 +38,17 @@ extension AppModel {
         // Regel 1: Wer im Projekt als Person mit Insert-Häkchen steht, steht schon in der Liste (Timecode folgt)
         let vorhanden = Set(projekt.inserts.filter { $0.art == .person }.map { $0.zeile1.lowercased() })
         let neu = d.personen.filter { $0.listen.contains(.insert) && !$0.name.isEmpty && !vorhanden.contains($0.name.lowercased()) }
-        if !neu.isEmpty {
-            var p = projekt
-            p.inserts += neu.map { Insert(art: .person, tc: nil, zeile1: $0.name, zeile2: $0.funktion, bemerkung: "aus dem Projekt") }
-            projekt = p
+        var p = projekt
+        p.inserts += neu.map { Insert(art: .person, tc: nil, zeile1: $0.name, zeile2: $0.funktion, bemerkung: "aus dem Projekt") }
+        // Funktion aus der Personenliste, wo das Transkript nur den Namen kennt
+        for person in d.personen where !person.funktion.isEmpty {
+            for i in p.inserts.indices where p.inserts[i].art == .person && p.inserts[i].zeile2.isEmpty
+                && p.inserts[i].zeile1.lowercased() == person.name.lowercased() {
+                p.inserts[i].zeile2 = person.funktion
+                if p.inserts[i].bemerkung == "Funktion fehlt" { p.inserts[i].bemerkung = "" }
+            }
         }
+        if p.inserts != projekt.inserts { projekt = p }
     }
 
     /// Beim Wechsel zu einem anderen Werkzeug: Änderungen in den Projektordner sichern

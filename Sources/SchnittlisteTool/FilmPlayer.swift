@@ -13,7 +13,7 @@ final class FilmPlayer: ObservableObject {
     @Published private(set) var isPlaying = false
     /// Aktuelles Abspieltempo inkl. Richtung (0 = steht, -2 = doppelt rückwärts …)
     @Published private(set) var rate: Float = 0
-    /// Abspieltempo (1, 1.5, 2)
+    /// Abspieltempo (1, 2, 10)
     @Published var speed: Float = 1 {
         didSet { if isPlaying { player.rate = speed } }
     }
@@ -96,7 +96,9 @@ final class FilmPlayer: ObservableObject {
     func shuttle(vorwaerts: Bool) {
         guard let item = player.currentItem else { return }
         let r = player.rate
-        var neu: Float = vorwaerts ? (r > 0 ? min(r * 2, 8) : 1) : (r < 0 ? max(r * 2, -8) : -1)
+        // Stufen 1×, 2×, 10× – wie die Tempo-Wahl
+        let stufe: (Float) -> Float = { abs($0) >= 2 ? 10 : (abs($0) >= 1 ? 2 : 1) }
+        var neu: Float = vorwaerts ? (r > 0 ? stufe(r) : 1) : (r < 0 ? -stufe(r) : -1)
         if neu < 0 && !item.canPlayReverse { player.pause(); step(seconds: -1); return }
         if neu > 2 && !item.canPlayFastForward { neu = 2 }
         if neu < -1 && !item.canPlayFastReverse { neu = -1 }

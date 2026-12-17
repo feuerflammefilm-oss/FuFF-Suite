@@ -84,9 +84,9 @@ private struct PlaybackMenu: View {
                 .keyboardShortcut("l", modifiers: .option)
         }
         Divider()
-        Button("Voriger Schnitt (A\(store.tastenModus == .jkl ? " / ↑" : ""))") { store.springeZuSchnitt(vorwaerts: false) }
+        Button("Voriger Schnitt (A\(store.tastenModus == .jkl ? " / ↓" : ""))") { store.springeZuSchnitt(vorwaerts: false) }
             .keyboardShortcut("a", modifiers: .option)
-        Button("Nächster Schnitt (S\(store.tastenModus == .jkl ? " / ↓" : ""))") { store.springeZuSchnitt(vorwaerts: true) }
+        Button("Nächster Schnitt (S\(store.tastenModus == .jkl ? " / ↑" : ""))") { store.springeZuSchnitt(vorwaerts: true) }
             .keyboardShortcut("s", modifiers: .option)
         Divider()
         if store.tastenModus == .analog {
@@ -94,16 +94,16 @@ private struct PlaybackMenu: View {
                 .keyboardShortcut(.leftArrow, modifiers: .option)
             Button("1 s vor (→)") { store.player.step(seconds: 1) }
                 .keyboardShortcut(.rightArrow, modifiers: .option)
-            Button("5 s zurück (↑)") { store.player.step(seconds: -5) }
+            Button("5 s vor (↑)") { store.player.step(seconds: 5) }
                 .keyboardShortcut(.upArrow, modifiers: .option)
-            Button("5 s vor (↓)") { store.player.step(seconds: 5) }
+            Button("5 s zurück (↓)") { store.player.step(seconds: -5) }
                 .keyboardShortcut(.downArrow, modifiers: .option)
         } else {
             Button("1 s zurück") { store.player.step(seconds: -1) }
             Button("1 s vor") { store.player.step(seconds: 1) }
-            Button("Voriger Schnitt") { store.springeZuSchnitt(vorwaerts: false) }
-                .keyboardShortcut(.upArrow, modifiers: .option)
             Button("Nächster Schnitt") { store.springeZuSchnitt(vorwaerts: true) }
+                .keyboardShortcut(.upArrow, modifiers: .option)
+            Button("Voriger Schnitt") { store.springeZuSchnitt(vorwaerts: false) }
                 .keyboardShortcut(.downArrow, modifiers: .option)
         }
         Button("1 Bild zurück\(store.tastenModus == .jkl ? " (←)" : "")") {
@@ -117,9 +117,9 @@ private struct PlaybackMenu: View {
         Divider()
         Button("Tempo 1×") { store.player.speed = 1 }
             .keyboardShortcut("1", modifiers: .option)
-        Button("Tempo 1,5×") { store.player.speed = 1.5 }
-            .keyboardShortcut("2", modifiers: .option)
         Button("Tempo 2×") { store.player.speed = 2 }
+            .keyboardShortcut("2", modifiers: .option)
+        Button("Tempo 10×") { store.player.speed = 10 }
             .keyboardShortcut("3", modifiers: .option)
     }
 }

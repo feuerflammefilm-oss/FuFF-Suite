@@ -50,7 +50,17 @@ final class Store: ObservableObject {
     /// Transkript, für das gerade das Fenster "Zurücksetzen" offen ist
     @Published var resetID: UUID?
     /// Das geöffnete Projekt der Suite (nil = FuFF Transcribe arbeitet für sich)
-    @Published var projekt: TranskriptProjekt?
+    @Published var projekt: TranskriptProjekt? { didSet { filmTranskriptZuordnen() } }
+
+    /// Gibt es schon ein Transkript genau des Projektfilms, gehört es ohne weiteres Zutun zum Projekt
+    /// (das neueste, falls mehrere) – sofern dem Projekt noch keines zugeordnet ist.
+    private func filmTranskriptZuordnen() {
+        guard let p = projekt, let film = p.film, !transcripts.contains(where: { gehoertZumProjekt($0) }) else { return }
+        let pfad = film.standardizedFileURL.path
+        if let t = transcripts.first(where: { URL(fileURLWithPath: $0.sourcePath).standardizedFileURL.path == pfad }) {
+            insProjektUebernehmen(t.id)
+        }
+    }
 
     /// Die Einstellungen werden in der Seitenleiste per @AppStorage gesetzt.
     private var currentOptions: JobOptions {

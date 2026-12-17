@@ -49,6 +49,7 @@ struct TranscriptView: View {
         VStack(spacing: 0) {
             header
             Divider()
+            HStack(alignment: .top, spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -82,6 +83,26 @@ struct TranscriptView: View {
                     guard Date().timeIntervalSince(lastClickSeek) > 0.5 else { return }
                     withAnimation { proxy.scrollTo(newID, anchor: .center) }
                 }
+            }
+            if player.hatBild {
+                Divider()
+                VStack(alignment: .leading, spacing: 6) {
+                    FilmFenster(player: player.player)
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                        .background(Color.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                    if let u = t.utterances.first(where: { $0.id == currentID }) {
+                        HStack(spacing: 6) {
+                            Circle().fill(SpeakerColors.color(u.speaker)).frame(width: 9, height: 9)
+                            Text("Spricht gerade: \(t.name(for: u.speaker))").font(.callout)
+                        }
+                    }
+                    Text("Klick in den Text springt im Film an diese Stelle – so siehst du, wer spricht.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(10)
+                .frame(width: 360)
+            }
             }
             Divider()
             PlayerBar(player: player, transcript: t, enabled: sourceExists, follow: $follow)

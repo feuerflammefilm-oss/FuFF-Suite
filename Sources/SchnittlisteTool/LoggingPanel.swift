@@ -99,8 +99,8 @@ struct LoggingPanel: View {
                 .help("Abspielen / Anhalten (⌥ Leertaste)")
                 Picker("", selection: $player.speed) {
                     Text("1×").tag(Float(1))
-                    Text("1,5×").tag(Float(1.5))
                     Text("2×").tag(Float(2))
+                    Text("10×").tag(Float(10))
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -117,7 +117,13 @@ struct LoggingPanel: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 160)
-                .help("Tasten: Pfeile ±1 s / ±5 s – oder J K L wie am Schnittplatz (←/→ 1 Bild, ↑/↓ von Schnitt zu Schnitt). A/S springen immer zum vorigen/nächsten Schnitt.")
+                .help("Tasten: Pfeile ←/→ ±1 s, ↑ 5 s vor, ↓ 5 s zurück – oder J K L wie am Schnittplatz (←/→ 1 Bild, ↑ nächster, ↓ voriger Schnitt). A/S springen immer zum vorigen/nächsten Schnitt.")
+                Button { store.springeZuSchnitt(vorwaerts: false) } label: { Label("Schnitt", systemImage: "backward.end.fill") }
+                    .help("Zum vorigen Schnitt der EDL – zeigt dessen erstes Bild (A)")
+                    .disabled(store.schnittFrames.isEmpty)
+                Button { store.springeZuSchnitt(vorwaerts: true) } label: { Label("Schnitt", systemImage: "forward.end.fill") }
+                    .help("Zum nächsten Schnitt der EDL – zeigt dessen erstes Bild (S)")
+                    .disabled(store.schnittFrames.isEmpty)
                 Spacer()
                 Button("OT") { store.insertOT(); focused = true }
                     .help("„OT Name“ einsetzen – Name aus dem Transkript (⌃O)")
@@ -126,8 +132,8 @@ struct LoggingPanel: View {
                     .help("Zeile hier beenden, neue beginnt (⏎ im Textfeld oder ⌘⏎)")
             }
             Text(store.tastenModus == .analog
-                 ? "⏎ Schnitt · ⇥ Vorschlag · ⌥␣ Start/Stopp · ←/→ ±1 s · ↑/↓ ±5 s · A/S Schnitt zurück/vor (beim Tippen mit ⌥) · ⌃←/→ Schnitt ±1 Frame · ⌘D wie vorige"
-                 : "⏎ Schnitt · ⇥ Vorschlag · J K L (mehrmals = schneller) · ←/→ 1 Bild · ↑/↓ oder A/S Schnitt zurück/vor (beim Tippen mit ⌥) · ⌘D wie vorige")
+                 ? "⏎ Schnitt · ⇥ Vorschlag · ⌥␣ Start/Stopp · ↑ 5 s vor · ↓ 5 s zurück (auch beim Tippen) · ←/→ ±1 s · A/S Schnitt zurück/vor · Esc beendet das Tippen · ⌘D wie vorige"
+                 : "⏎ Schnitt · ⇥ Vorschlag · J K L (mehrmals = schneller: 1×, 2×, 10×) · ←/→ 1 Bild · ↑ nächster, ↓ voriger Schnitt · Esc beendet das Tippen · ⌘D wie vorige")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
