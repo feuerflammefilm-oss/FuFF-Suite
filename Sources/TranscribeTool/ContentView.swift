@@ -61,9 +61,27 @@ struct EmptyStateView: View {
                 .font(.title2)
             Text("Interviews, Podcasts, Meetings, Videos – alles wird direkt auf deinem Mac transkribiert.")
                 .foregroundStyle(.secondary)
-            Button("Dateien auswählen …") { openFiles(store: store) }
-                .controlSize(.large)
-                .padding(.top, 6)
+            if let p = store.projekt {
+                if p.film != nil {
+                    Button("Film aus dem Projekt transkribieren") { store.filmAusProjekt() }
+                        .controlSize(.large)
+                        .buttonStyle(.borderedProminent)
+                        .padding(.top, 6)
+                        .help("Lädt den Film, der im Projekt „\(p.titel)“ verknüpft ist. Das Transkript geht danach automatisch ins Projekt.")
+                } else {
+                    Text("Im Projekt ist noch kein Film verknüpft – unter „Projekt“ verknüpfen.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 6)
+                }
+            }
+            HStack(spacing: 10) {
+                Button("Dateien auswählen …") { openFiles(store: store) }
+                Button("Teile einer Aufnahme …") { openParts(store: store) }
+                    .help("Mehrere Dateien einer Aufnahme (z. B. die 512-MB-Teile eines Rekorders) als ein Transkript")
+            }
+            .controlSize(.large)
+            .padding(.top, 6)
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,6 +96,19 @@ struct SidebarView: View {
     var body: some View {
         VStack(spacing: 0) {
             List(selection: $store.selectedID) {
+                if let p = store.projekt {
+                    Section("Projekt") {
+                        if p.film != nil {
+                            Button { store.filmAusProjekt() } label: {
+                                Label("Film transkribieren", systemImage: "film")
+                            }
+                            .buttonStyle(.plain)
+                            .help("Den im Projekt verknüpften Film laden – das Transkript geht danach automatisch ins Projekt")
+                        } else {
+                            Text("Kein Film verknüpft").foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 if !store.jobs.isEmpty {
                     Section("Geladen / in Arbeit") {
                         ForEach(store.jobs) { job in
@@ -91,7 +122,13 @@ struct SidebarView: View {
                     }
                     ForEach(store.transcripts) { t in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(t.title).lineLimit(1)
+                            HStack(spacing: 4) {
+                                Text(t.title).lineLimit(1)
+                                if store.gehoertZumProjekt(t) {
+                                    Image(systemName: "folder.fill").font(.caption2).foregroundStyle(.secondary)
+                                        .help("Gehört zum Projekt – Änderungen gehen automatisch dorthin")
+                                }
+                            }
                             Text("\(t.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(TimeFormat.clock(t.duration))")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -102,6 +139,9 @@ struct SidebarView: View {
                                 store.resetID = t.id
                             }
                             .disabled(!FileManager.default.fileExists(atPath: t.sourcePath))
+                            if store.projekt != nil && !store.gehoertZumProjekt(t) {
+                                Button("Ins Projekt übernehmen") { store.insProjektUebernehmen(t.id) }
+                            }
                             Button("Originaldatei im Finder zeigen") {
                                 NSWorkspace.shared.activateFileViewerSelecting([t.sourceURL])
                             }
@@ -133,7 +173,7 @@ struct JobRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(job.url.lastPathComponent).lineLimit(1)
+            Text(job.anzeigeName).lineLimit(1)
             switch job.state {
             case .ready:
                 Text("Bereit – Einstellungen wählen").font(.caption).foregroundStyle(.secondary)
@@ -168,7 +208,15 @@ struct JobDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(job.url.lastPathComponent).font(.title2.weight(.semibold))
+            Text(job.anzeigeName).font(.title2.weight(.semibold))
+            if job.teile.count > 1 {
+                Text("Eine Aufnahme aus \(job.teile.count) Teilen: " + job.teile.map(\.lastPathComponent).joined(separator: " · "))
+                    .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            if job.fuerProjekt != nil {
+                Label("Das fertige Transkript geht automatisch ins Projekt.", systemImage: "folder")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
 
             switch job.state {
             case .ready:

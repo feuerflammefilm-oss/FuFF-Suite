@@ -1,6 +1,28 @@
 import AppKit
 import SwiftUI
 
+/// Was die Suite der Transkription vom geöffneten Projekt mitgibt.
+public struct TranskriptProjekt {
+    /// Projektordner – erkennt, welche Transkripte zu diesem Projekt gehören
+    public var pfad: String
+    public var titel: String
+    /// Im Projekt verknüpfter Film (nil = noch keiner)
+    public var film: URL?
+    /// Namen aus der Personenliste – zur Auswahl für die Sprecher
+    public var personen: [String]
+    /// Schreibt das Transkript (CSV aus FuFF Transcribe) mit diesem Dateinamen ins Projekt
+    public var uebernehmen: @MainActor (Data, String) -> Void
+
+    public init(pfad: String, titel: String, film: URL?, personen: [String],
+                uebernehmen: @escaping @MainActor (Data, String) -> Void) {
+        self.pfad = pfad
+        self.titel = titel
+        self.film = film
+        self.personen = personen
+        self.uebernehmen = uebernehmen
+    }
+}
+
 /// FuFF Transcribe als Werkzeug der FuFF Suite.
 @MainActor
 public final class TranscribeModule: ObservableObject {
@@ -13,10 +35,19 @@ public final class TranscribeModule: ObservableObject {
             .environmentObject(store)
     }
 
+    /// Das geöffnete Projekt (nil = kein Projekt)
+    public func verbinde(_ projekt: TranskriptProjekt?) {
+        store.projekt = projekt
+    }
+
     /// Einträge für das Ablage-Menü
     public var fileCommands: some View {
-        Button("Dateien öffnen …") { openFiles(store: self.store) }
-            .keyboardShortcut("o")
+        Group {
+            Button("Dateien öffnen …") { openFiles(store: self.store) }
+                .keyboardShortcut("o")
+            Button("Teile einer Aufnahme als ein Transkript …") { openParts(store: self.store) }
+                .keyboardShortcut("o", modifiers: [.command, .option])
+        }
     }
 }
 
@@ -28,4 +59,17 @@ func openFiles(store: Store) {
     panel.canChooseFiles = true
     panel.prompt = "Laden"
     if panel.runModal() == .OK { store.add(urls: panel.urls) }
+}
+
+/// Mehrere Dateien, die zusammen eine Aufnahme sind (z. B. die 512-MB-Teile eines Rekorders)
+@MainActor
+func openParts(store: Store) {
+    let panel = NSOpenPanel()
+    panel.title = "Teile einer Aufnahme"
+    panel.message = "Alle Teile einer Aufnahme wählen. Sie werden nach Dateinamen geordnet und als ein Transkript behandelt."
+    panel.allowsMultipleSelection = true
+    panel.canChooseDirectories = false
+    panel.canChooseFiles = true
+    panel.prompt = "Als ein Transkript laden"
+    if panel.runModal() == .OK { store.addAlsEinTranskript(urls: panel.urls) }
 }

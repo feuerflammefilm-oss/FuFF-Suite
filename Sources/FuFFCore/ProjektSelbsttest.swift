@@ -79,6 +79,13 @@ public enum ProjektSelbsttest {
             try p.transkriptSetzen(transkript)
             pruefe(p.projekt.transkriptDatei == "Transkript/\(transkript.lastPathComponent)", "Transkript-Pfad falsch")
             pruefe(fm.fileExists(atPath: p.absolut(p.projekt.transkriptDatei ?? "").path), "Transkript nicht kopiert")
+            // Transkript direkt aus der Transkription der Suite: ersetzt das kopierte
+            let csv = Data("Start;Ende;Sprecher;Text\r\n00:00:01;00:00:04;\"Anna Huber\";\"Hallo.\"".utf8)
+            try p.transkriptSchreiben(csv, dateiname: "Die Inventur Film.csv")
+            pruefe(p.projekt.transkriptDatei == "Transkript/Die-Inventur-Film.csv",
+                   "Transkript aus der Transkription: \(p.projekt.transkriptDatei ?? "-")")
+            pruefe((try? Data(contentsOf: p.absolut(p.projekt.transkriptDatei ?? ""))) == csv, "Transkript aus der Transkription nicht geschrieben")
+            try p.transkriptSetzen(transkript)
             pruefe(p.filmGefunden == nil, "Film gefunden, obwohl keiner verknüpft")
             p.projekt.filmPfad = "/gibt/es/nicht/film.mov"
             pruefe(p.filmGefunden == false, "Fehlender Film nicht erkannt")

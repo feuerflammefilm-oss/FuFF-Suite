@@ -135,6 +135,19 @@ struct TranscriptView: View {
                             TextField("Sprecher \(sp)", text: speakerNameBinding(sp))
                                 .textFieldStyle(.plain)
                                 .frame(width: 130)
+                            if !store.personenNamen.isEmpty {
+                                Menu {
+                                    ForEach(store.personenNamen, id: \.self) { n in
+                                        Button(n) { speakerNameBinding(sp).wrappedValue = n }
+                                    }
+                                } label: {
+                                    Image(systemName: "person.crop.circle")
+                                }
+                                .menuStyle(.borderlessButton)
+                                .menuIndicator(.hidden)
+                                .fixedSize()
+                                .help("Namen aus der Personenliste des Projekts wählen")
+                            }
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)

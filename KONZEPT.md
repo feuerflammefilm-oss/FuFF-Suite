@@ -125,6 +125,7 @@ Erledigt:
 2. Startbildschirm, Projektfenster mit Projektdaten und Personen
 3. Projekt: Film verknüpfen, Fassungen mit EDL (Ziehen oder Auswählen), Spurbelegung mit Vorschlägen, Transkript
 4. Transkription: laufende Anzeige mit „läuft seit …“ statt 100 %, solange die Dauer unbekannt ist
+5. Transkription im Projekt: „Film aus dem Projekt transkribieren“, das Transkript geht als CSV automatisch ins Projekt (und nach jeder Korrektur erneut), Sprechernamen aus der Personenliste; mehrere Teile einer Aufnahme als *ein* Transkript (⌥⌘O)
 
 Als Nächstes, je Werkzeug ein Schritt. Jedes Werkzeug nimmt aus dem Projekt, was es braucht, und zeigt **keine eigenen Projektdaten mehr**:
 

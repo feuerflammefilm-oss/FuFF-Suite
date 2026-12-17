@@ -119,6 +119,12 @@ final class ProjektStore: ObservableObject {
         do { try ordner?.transkriptSetzen(u) } catch { meldung = error.localizedDescription }
     }
 
+    /// Fertiges Transkript aus der Transkription der Suite ins Projekt schreiben
+    func transkriptUebernehmen(_ daten: Data, dateiname: String) {
+        guard ordner != nil else { return }
+        do { try ordner?.transkriptSchreiben(daten, dateiname: dateiname) } catch { meldung = error.localizedDescription }
+    }
+
     func edlsWaehlen() -> [URL] {
         let panel = NSOpenPanel()
         panel.title = "EDL wählen"

@@ -11,7 +11,11 @@ enum JobState: Equatable {
 @MainActor
 final class Job: ObservableObject, Identifiable {
     let id = UUID()
+    /// Erste Datei – bei mehreren Teilen einer Aufnahme alle in `teile`
     let url: URL
+    let teile: [URL]
+    /// Projektordner, in den das fertige Transkript gehört (nil = nur in FuFF Transcribe)
+    var fuerProjekt: String?
     var options: JobOptions
     /// Transkript, das nach erfolgreicher Neu-Transkription ersetzt wird
     var replaces: UUID?
@@ -24,9 +28,17 @@ final class Job: ObservableObject, Identifiable {
     /// Seit wann die aktuelle Phase läuft (für „läuft seit …“)
     @Published var phaseSeit = Date()
 
-    init(url: URL, options: JobOptions) {
-        self.url = url
+    init(urls: [URL], options: JobOptions) {
+        self.url = urls[0]
+        self.teile = urls
         self.options = options
+    }
+
+    convenience init(url: URL, options: JobOptions) { self.init(urls: [url], options: options) }
+
+    /// „Interview.wav“ bzw. „Interview_001.wav + 3 Teile“
+    var anzeigeName: String {
+        teile.count > 1 ? "\(url.lastPathComponent) + \(teile.count - 1) Teil\(teile.count > 2 ? "e" : "")" : url.lastPathComponent
     }
 }
 
@@ -37,6 +49,8 @@ final class Store: ObservableObject {
     @Published var selectedID: UUID?
     /// Transkript, für das gerade das Fenster "Zurücksetzen" offen ist
     @Published var resetID: UUID?
+    /// Das geöffnete Projekt der Suite (nil = FuFF Transcribe arbeitet für sich)
+    @Published var projekt: TranskriptProjekt?
 
     /// Die Einstellungen werden in der Seitenleiste per @AppStorage gesetzt.
     private var currentOptions: JobOptions {
@@ -98,8 +112,45 @@ final class Store: ObservableObject {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self, let current = self.transcript(t.id) else { return }
             self.write(current)
+            self.insProjekt(current)
         }
     }
+
+    // MARK: - Projekt der Suite
+
+    /// Gehört das Transkript zum geöffneten Projekt?
+    func gehoertZumProjekt(_ t: Transcript) -> Bool {
+        guard let p = projekt, let tp = t.projekt else { return false }
+        return URL(fileURLWithPath: tp).standardizedFileURL == URL(fileURLWithPath: p.pfad).standardizedFileURL
+    }
+
+    /// Als CSV (Start; Ende; Sprecher; Text) in den Projektordner schreiben – bei jeder Änderung neu.
+    private func insProjekt(_ t: Transcript) {
+        guard gehoertZumProjekt(t), let p = projekt else { return }
+        p.uebernehmen(Exporter.csv(t), t.title + ".csv")
+    }
+
+    /// Ein vorhandenes Transkript dem geöffneten Projekt zuordnen (ersetzt dort das bisherige Transkript).
+    func insProjektUebernehmen(_ id: UUID) {
+        guard let p = projekt, var t = transcript(id) else { return }
+        t.projekt = p.pfad
+        if let i = transcripts.firstIndex(where: { $0.id == id }) { transcripts[i] = t }
+        write(t)
+        insProjekt(t)
+    }
+
+    /// Den im Projekt verknüpften Film laden; das Ergebnis geht automatisch ins Projekt.
+    func filmAusProjekt() {
+        guard let p = projekt, let film = p.film else { return }
+        let job = Job(url: film, options: currentOptions)
+        job.fuerProjekt = p.pfad
+        job.state = .ready
+        jobs.append(job)
+        selectedID = job.id
+    }
+
+    /// Namen für die Sprecher: Personen aus dem Projekt
+    var personenNamen: [String] { projekt?.personen ?? [] }
 
     func insert(_ t: Transcript, select: Bool = true) {
         transcripts.insert(t, at: 0)
@@ -121,6 +172,18 @@ final class Store: ObservableObject {
     }
 
     // MARK: - Warteschlange
+
+    /// Mehrere Dateien einer Aufnahme (z. B. die 512-MB-Teile eines Rekorders) als *ein* Transkript laden.
+    /// Reihenfolge nach Dateiname, so wie Rekorder sie nummerieren.
+    func addAlsEinTranskript(urls: [URL]) {
+        let teile = urls.filter { Self.mediaExtensions.contains($0.pathExtension.lowercased()) }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        guard !teile.isEmpty else { return }
+        let job = Job(urls: teile, options: currentOptions)
+        job.state = .ready
+        jobs.append(job)
+        selectedID = job.id
+    }
 
     func add(urls: [URL]) {
         var files: [URL] = []
@@ -168,8 +231,9 @@ final class Store: ObservableObject {
     /// Transkript zurücksetzen: mit neuen Einstellungen nochmal transkribieren, das Ergebnis ersetzt das alte.
     func reset(_ id: UUID, options: JobOptions) {
         guard let t = transcript(id) else { return }
-        let job = Job(url: t.sourceURL, options: options)
+        let job = Job(urls: [t.sourceURL] + (t.teile ?? []).map { URL(fileURLWithPath: $0) }, options: options)
         job.replaces = id
+        job.fuerProjekt = t.projekt
         jobs.append(job)
         selectedID = job.id
         Task { await processQueue() }
@@ -177,8 +241,9 @@ final class Store: ObservableObject {
 
     func retry(_ job: Job) {
         jobs.removeAll { $0.id == job.id }
-        let j = Job(url: job.url, options: job.options)
+        let j = Job(urls: job.teile, options: job.options)
         j.replaces = job.replaces
+        j.fuerProjekt = job.fuerProjekt
         jobs.append(j)
         selectedID = j.id
         Task { await processQueue() }
@@ -201,7 +266,7 @@ final class Store: ObservableObject {
             let engine = self.engine
             let task = Task<Transcript, Error> {
                 try await engine.transcribe(
-                    url: job.url, options: job.options, cancel: job.cancelFlag,
+                    urls: job.teile, options: job.options, cancel: job.cancelFlag,
                     report: { phase, progress, preview in
                         Task { @MainActor in
                             guard !job.cancelFlag.isCancelled else { return }
@@ -225,6 +290,8 @@ final class Store: ObservableObject {
                 var t = transcript
                 t.id = job.id
                 t.startTimecode = job.options.startTimecode   // damit die Auswahl in der Seitenleiste erhalten bleibt
+                if job.teile.count > 1 { t.teile = job.teile.dropFirst().map(\.path) }
+                t.projekt = job.fuerProjekt
                 if let oldID = job.replaces, let old = self.transcript(oldID) {
                     t.title = old.title   // selbst vergebenen Titel behalten
                     if job.options.startTimecode == nil { t.startTimecode = old.startTimecode }
@@ -232,6 +299,7 @@ final class Store: ObservableObject {
                 }
                 jobs.removeAll { $0.id == job.id }
                 insert(t, select: selectedID == job.id)
+                insProjekt(t)
                 didFinish = true
             } catch {
                 runningTasks[job.id] = nil

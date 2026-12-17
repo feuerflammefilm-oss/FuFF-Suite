@@ -329,6 +329,17 @@ public struct ProjektOrdner {
         projekt.transkriptDatei = "Transkript/\(quelle.lastPathComponent)"
     }
 
+    /// Transkript aus der Transkription der Suite direkt ins Projekt schreiben (CSV aus FuFF Transcribe).
+    /// Ersetzt ein vorhandenes; bei jeder Änderung im Transkript wird neu geschrieben.
+    public mutating func transkriptSchreiben(_ daten: Data, dateiname: String) throws {
+        var name = Projekt.dateinamenTeil((dateiname as NSString).deletingPathExtension)
+        if name.isEmpty { name = "Transkript" }
+        let ordner = url.appendingPathComponent("Transkript")
+        try FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
+        try daten.write(to: ordner.appendingPathComponent(name + ".csv"), options: .atomic)
+        projekt.transkriptDatei = "Transkript/\(name).csv"
+    }
+
     public func absolut(_ relativ: String) -> URL { url.appendingPathComponent(relativ) }
 
     /// Film verknüpft und erreichbar? (nil = kein Film verknüpft)

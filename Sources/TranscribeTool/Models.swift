@@ -30,6 +30,10 @@ struct Transcript: Codable, Identifiable, Hashable, Sendable {
     var summary: String?
     /// Start-Timecode der Aufnahme in Sekunden (z. B. 10:00:00) – wird zu allen Zeitangaben addiert
     var startTimecode: Double?
+    /// Weitere Teile derselben Aufnahme (z. B. die 512-MB-Dateien eines Rekorders), nach `sourcePath` aneinandergehängt
+    var teile: [String]?
+    /// Projektordner der Suite, zu dem dieses Transkript gehört – jede Änderung geht als CSV dorthin
+    var projekt: String?
 
     var sourceURL: URL { URL(fileURLWithPath: sourcePath) }
 

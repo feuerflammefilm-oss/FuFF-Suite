@@ -94,10 +94,16 @@ actor TranscriptionEngine {
 
     // MARK: - Transkription
 
-    func transcribe(url: URL, options: JobOptions, cancel: CancelFlag,
+    /// Mehrere Dateien werden als eine Aufnahme behandelt: ihr Ton wird in der Reihenfolge aneinandergehängt.
+    func transcribe(urls: [URL], options: JobOptions, cancel: CancelFlag,
                     report: @escaping ProgressReporter) async throws -> Transcript {
-        report("Audio wird gelesen", -1, nil)
-        let samples = try await AudioLoader.load(url: url)
+        guard let url = urls.first else { throw EngineError.noSpeech }
+        var samples: [Float] = []
+        for (i, teil) in urls.enumerated() {
+            report(urls.count > 1 ? "Audio wird gelesen (Teil \(i + 1) von \(urls.count))" : "Audio wird gelesen", -1, nil)
+            samples += try await AudioLoader.load(url: teil)
+            if cancel.isCancelled || Task.isCancelled { throw EngineError.cancelled }
+        }
         let duration = Double(samples.count) / AudioLoader.sampleRate
         guard duration > 0.3 else { throw EngineError.noSpeech }
         if cancel.isCancelled || Task.isCancelled { throw EngineError.cancelled }

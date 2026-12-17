@@ -1,4 +1,6 @@
 import AppKit
+import FuFFCore
+import TranscribeTool
 import SwiftUI
 
 /// Fenster der Suite: links die Werkzeugleiste, rechts das gewählte Werkzeug.
@@ -18,7 +20,35 @@ struct SuiteView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .id(suite.active)
             }
+            .task(id: projektKennung) { verbindeWerkzeuge() }
         }
+    }
+
+    /// Ändert sich, sobald sich ändert, was die Werkzeuge vom Projekt brauchen
+    private var projektKennung: String {
+        guard let o = projekte.ordner else { return "" }
+        return [o.url.path, o.projekt.filmPfad ?? "", titel(o)]
+            .joined(separator: "|") + "|" + o.projekt.personen.map(\.name).joined(separator: ",")
+    }
+
+    private func titel(_ o: ProjektOrdner) -> String {
+        o.projekt.produktion.sendetitel.isEmpty ? o.url.deletingPathExtension().lastPathComponent : o.projekt.produktion.sendetitel
+    }
+
+    /// Werkzeuge mit dem geöffneten Projekt verbinden: sie nehmen daraus, was sie brauchen.
+    private func verbindeWerkzeuge() {
+        guard let o = projekte.ordner else {
+            suite.transcribe.verbinde(nil)
+            return
+        }
+        let film = o.projekt.filmPfad.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+        // Protagonist/innen zuerst – sie sprechen im Film am häufigsten
+        let personen = (o.projekt.personen.filter { $0.rolle == .protagonist } + o.projekt.personen.filter { $0.rolle == .team })
+            .map(\.name).filter { !$0.isEmpty }
+        let store = projekte
+        suite.transcribe.verbinde(TranskriptProjekt(
+            pfad: o.url.path, titel: titel(o), film: film, personen: personen,
+            uebernehmen: { daten, name in store.transkriptUebernehmen(daten, dateiname: name) }))
     }
 
     @ViewBuilder private var toolView: some View {
