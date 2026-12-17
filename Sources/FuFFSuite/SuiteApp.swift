@@ -25,7 +25,7 @@ final class Suite: ObservableObject {
     let akm = AKMListeModule()
 
     init() {
-        active = UserDefaults.standard.string(forKey: "suite.activeTool").flatMap(Tool.init(rawValue:)) ?? .transcribe
+        active = UserDefaults.standard.string(forKey: "suite.activeTool").flatMap(Tool.init(rawValue:)) ?? .projekt
         updateActive()
     }
 
@@ -39,17 +39,20 @@ final class Suite: ObservableObject {
 struct SuiteApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var suite = Suite()
+    @StateObject private var projekte = ProjektStore()
 
     var body: some Scene {
         Window("FuFF Suite", id: "main") {
             SuiteView()
                 .environmentObject(suite)
+                .environmentObject(projekte)
                 .frame(minWidth: 1000, minHeight: 600)
         }
         .defaultSize(width: 1400, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {
                 switch suite.active {
+                case .projekt: projektCommands
                 case .transcribe: suite.transcribe.fileCommands
                 case .convert: suite.convert.fileCommands
                 case .schnittliste: suite.schnittliste.newItemCommands
@@ -64,7 +67,17 @@ struct SuiteApp: App {
                 case .insertliste: suite.insertliste.saveItemCommands
                 case .dialogliste: suite.dialogliste.saveItemCommands
                 case .akm: suite.akm.saveItemCommands
+                case .projekt:
+                    Button("Projekt sichern") { projekte.jetztSpeichern() }
+                        .keyboardShortcut("s")
+                        .disabled(projekte.ordner == nil)
                 case .transcribe, .convert: EmptyView()
+                }
+            }
+            CommandGroup(after: .newItem) {
+                if suite.active != .projekt {
+                    Divider()
+                    projektCommands
                 }
             }
             CommandGroup(before: .sidebar) {
@@ -83,5 +96,14 @@ struct SuiteApp: App {
                 CommandMenu("Film") { suite.insertliste.filmMenu }
             }
         }
+    }
+
+    @ViewBuilder private var projektCommands: some View {
+        Button("Neues Projekt …") { projekte.neuesProjektWaehlen(); suite.active = .projekt }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+        Button("Projekt öffnen …") { projekte.projektOeffnenWaehlen(); suite.active = .projekt }
+            .keyboardShortcut("o", modifiers: [.command, .shift])
+        Button("Projekt schließen") { projekte.schliessen() }
+            .disabled(projekte.ordner == nil)
     }
 }

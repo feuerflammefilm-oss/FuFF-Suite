@@ -4,19 +4,27 @@ import SwiftUI
 /// Fenster der Suite: links die Werkzeugleiste, rechts das gewählte Werkzeug.
 struct SuiteView: View {
     @EnvironmentObject var suite: Suite
+    @EnvironmentObject var projekte: ProjektStore
 
     var body: some View {
-        HStack(spacing: 0) {
-            ToolRail()
-            Divider()
-            toolView
+        if projekte.ordner == nil && !projekte.ohneProjekt {
+            StartView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(suite.active)
+        } else {
+            HStack(spacing: 0) {
+                ToolRail()
+                Divider()
+                toolView
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .id(suite.active)
+            }
         }
     }
 
     @ViewBuilder private var toolView: some View {
         switch suite.active {
+        case .projekt:
+            if projekte.ordner != nil { ProjektView() } else { StartView() }
         case .transcribe: suite.transcribe.view
         case .convert: suite.convert.view
         case .schnittliste: suite.schnittliste.view
@@ -29,11 +37,19 @@ struct SuiteView: View {
 
 private struct ToolRail: View {
     @EnvironmentObject var suite: Suite
+    @EnvironmentObject var projekte: ProjektStore
 
     var body: some View {
         VStack(spacing: 6) {
             SuiteLogo()
-                .padding(.bottom, 6)
+                .padding(.bottom, 2)
+            Text(projekte.ordner == nil ? "ohne Projekt" : projekte.titel)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .help(projekte.ordner?.url.path ?? "Kein Projekt geöffnet")
+                .padding(.bottom, 4)
             ForEach(Tool.allCases) { tool in
                 ToolButton(tool: tool, selected: suite.active == tool) { suite.active = tool }
             }

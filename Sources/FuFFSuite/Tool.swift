@@ -3,12 +3,13 @@ import SwiftUI
 
 /// Die Werkzeuge der FuFF Suite – in der Reihenfolge der Seitenleiste.
 enum Tool: String, CaseIterable, Identifiable {
-    case transcribe, convert, schnittliste, insertliste, akm, dialogliste
+    case projekt, transcribe, convert, schnittliste, insertliste, akm, dialogliste
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .projekt: "Projekt"
         case .transcribe: "Transkription"
         case .convert: "Umwandlung"
         case .schnittliste: "Schnittliste"
@@ -20,6 +21,7 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
+        case .projekt: "Projektdaten und Personen – einmal erfasst, für alle Listen"
         case .transcribe: "Audio & Video transkribieren"
         case .convert: "Audio & Video konvertieren"
         case .schnittliste: "ORF-Ausschnitt-Erfassung aus der EDL"
@@ -32,6 +34,7 @@ enum Tool: String, CaseIterable, Identifiable {
     /// Name der Symbol-Datei im App-Paket (Resources/Tool-….png)
     var iconName: String {
         switch self {
+        case .projekt: "Tool-Projekt"
         case .transcribe: "Tool-Transcribe"
         case .convert: "Tool-Convert"
         case .schnittliste: "Tool-Schnittliste"
@@ -44,6 +47,7 @@ enum Tool: String, CaseIterable, Identifiable {
     /// Farbe des Ordner-Reiters im Symbol
     var farbe: Color {
         switch self {
+        case .projekt: Color(red: 0.35, green: 0.33, blue: 0.30)
         case .transcribe: Color(red: 0.05, green: 0.60, blue: 0.65)
         case .convert: Color(red: 0.91, green: 0.31, blue: 0.12)
         case .schnittliste: Color(red: 0.96, green: 0.72, blue: 0.0)
@@ -56,6 +60,7 @@ enum Tool: String, CaseIterable, Identifiable {
     /// Ersatz, falls das Symbol fehlt (z. B. beim Entwickeln mit `swift run`)
     var systemImage: String {
         switch self {
+        case .projekt: "folder.fill"
         case .transcribe: "waveform"
         case .convert: "arrow.triangle.2.circlepath"
         case .schnittliste: "film.stack"
@@ -65,7 +70,7 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
 
-    /// ⌃⌘1 … ⌃⌘6
+    /// ⌃⌘1 … ⌃⌘7 (⌃⌘1 = Projekt)
     var shortcut: KeyEquivalent {
         KeyEquivalent(Character("\((Tool.allCases.firstIndex(of: self) ?? 0) + 1)"))
     }

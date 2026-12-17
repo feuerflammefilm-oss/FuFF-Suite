@@ -69,6 +69,12 @@ public enum ProjektSelbsttest {
             pruefe(p.projekt.personenAuf(.abspann).map(\.name) == ["Kim Beispiel", "Jennifer Test"], "Abspann-Personen falsch")
             pruefe(p.projekt.personenAuf(.insert).map(\.name) == ["Anna Huber"], "Insert-Personen falsch")
 
+            p.projekt.personen.append(Person(name: "Max Gestalter", rolle: .team, funktion: "Autor/Gestaltung"))
+            p.projekt.personenInProduktionsdaten()
+            pruefe(p.projekt.produktion.regie == "Jennifer Test", "Regie-Kopffeld: \(p.projekt.produktion.regie)")
+            pruefe(p.projekt.produktion.autor == "Max Gestalter", "Autor-Kopffeld: \(p.projekt.produktion.autor)")
+            pruefe(p.projekt.produktion.produzent.isEmpty, "Produzent-Kopffeld nicht leer")
+
             // 3. Transkript wird kopiert, Film nur verknüpft
             try p.transkriptSetzen(transkript)
             pruefe(p.projekt.transkriptDatei == "Transkript/\(transkript.lastPathComponent)", "Transkript-Pfad falsch")

@@ -1,16 +1,19 @@
 # FuFF Suite
 
-Alle FuFF-Werkzeuge für Filmproduktion in **einer** Mac-App. Links in der Werkzeugleiste wählt man das
-Werkzeug (oder mit ⌃⌘1 … ⌃⌘6), die Menüs passen sich an. Jedes Werkzeug behält seinen Stand, wenn man wechselt.
+Alle FuFF-Werkzeuge für Filmproduktion in **einer** Mac-App. Man arbeitet in einem **Projekt** (ein Film):
+Beim Start „Neues Projekt“ (⇧⌘N) oder „Projekt öffnen“ (⇧⌘O). Projektdaten und Personen werden einmal erfasst.
+Links in der Werkzeugleiste wählt man das Werkzeug (oder mit ⌃⌘1 … ⌃⌘7), die Menüs passen sich an.
+Wohin die Reise geht: [KONZEPT.md](KONZEPT.md).
 
 | | Werkzeug | Was es macht |
 |---|---|---|
-| ⌃⌘1 | **Transkription** (FuFF Transcribe) | Audio und Video lokal transkribieren (Whisper), Sprecher erkennen, Untertitel, Übersetzung |
-| ⌃⌘2 | **Umwandlung** (FuFF Convert) | Audio und Video konvertieren (FFmpeg), Proxys, Presets, Warteschlange |
-| ⌃⌘3 | **Schnittliste** | Aus der EDL die ORF-Ausschnitt-Erfassung (Excel); J K L, von Schnitt zu Schnitt springen |
-| ⌃⌘4 | **Insertliste** | Namens-, Titel- und Ortseinblendungen mit Timecode (Word), Rückmeldung der Redaktion |
-| ⌃⌘5 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
-| ⌃⌘6 | **Dialogliste** | Text- und Dialogliste (Word); OFF fett, O-Ton kursiv, Sprecher/innen und Overvoice farbig hinterlegt |
+| ⌃⌘1 | **Projekt** | Projektdaten und Personen (Rolle, Funktion, Häkchen je Liste); Projektordner mit EDL, Transkript, Export |
+| ⌃⌘2 | **Transkription** (FuFF Transcribe) | Audio und Video lokal transkribieren (Whisper), Sprecher erkennen, Untertitel, Übersetzung |
+| ⌃⌘3 | **Umwandlung** (FuFF Convert) | Audio und Video konvertieren (FFmpeg), Proxys, Presets, Warteschlange |
+| ⌃⌘4 | **Schnittliste** | Aus der EDL die ORF-Ausschnitt-Erfassung (Excel); J K L, von Schnitt zu Schnitt springen |
+| ⌃⌘5 | **Insertliste** | Namens-, Titel- und Ortseinblendungen mit Timecode (Word), Rückmeldung der Redaktion |
+| ⌃⌘6 | **AKM-Liste** | Aus der EDL die ORF-Musikaufstellung (Excel), Recherche über MusicBrainz |
+| ⌃⌘7 | **Dialogliste** | Text- und Dialogliste (Word); OFF fett, O-Ton kursiv, Sprecher/innen und Overvoice farbig hinterlegt |
 
 Voraussetzung: macOS 14 (Sonoma) oder neuer, Apple Silicon oder Intel.
 Zwei Funktionen von Transcribe hängen an neueren Apple-Diensten und erscheinen erst dort:

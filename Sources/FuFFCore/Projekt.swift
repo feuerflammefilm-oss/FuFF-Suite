@@ -58,6 +58,12 @@ public struct Person: Codable, Equatable, Identifiable {
         self.notiz = notiz
     }
 
+    /// Häufige Funktionen zur Auswahl (frei ergänzbar)
+    public static let funktionsvorschlaege = [
+        "Regie", "Buch", "Autor/Gestaltung", "Kamera", "Ton", "Schnitt", "Produzent", "Produktionsleitung",
+        "Redaktion", "Sprecher/in", "Regieassistenz", "Musik", "Grafik", "Farbkorrektur", "Tonmischung", "Recherche",
+    ]
+
     /// Welche Listen eine Funktion üblicherweise braucht. Von Hand änderbar.
     public static func vorbelegung(rolle: PersonenRolle, funktion: String) -> Set<Liste> {
         if rolle == .protagonist { return [.insert, .dialogliste] }
@@ -160,6 +166,21 @@ public struct Projekt: Codable, Equatable {
 
     public var aktuelleFassung: Fassung? {
         fassungen.first { $0.id == aktuelleFassungID } ?? fassungen.last
+    }
+
+    /// Regel 1: Namen werden nur in der Personenliste erfasst. Die Kopffelder der Sender-Formulare
+    /// (Regie, Produzent, Autor …) werden daraus gefüllt, damit bestehende Listen und .fuffprod weiter stimmen.
+    public mutating func personenInProduktionsdaten() {
+        let team = personen.filter { $0.rolle == .team && !$0.name.isEmpty }
+        let namen = { (passt: (String) -> Bool) -> String in
+            team.filter { passt($0.funktion.lowercased()) }.map(\.name).joined(separator: ", ")
+        }
+        produktion.regie = namen { $0.contains("regie") && !$0.contains("assist") }
+        produktion.regieassistenz = namen { $0.contains("regieassist") }
+        produktion.produzent = namen { $0.contains("produzent") }
+        produktion.autor = namen { $0.contains("autor") || $0.contains("gestalt") || $0 == "buch" }
+        produktion.sprecher = namen { $0.contains("sprecher") }
+        produktion.redaktion = namen { $0.contains("redaktion") || $0.contains("redakteur") }
     }
 
     /// Personen, die auf einer bestimmten Liste erscheinen
