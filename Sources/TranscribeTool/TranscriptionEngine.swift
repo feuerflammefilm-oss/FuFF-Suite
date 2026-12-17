@@ -58,7 +58,7 @@ actor TranscriptionEngine {
     private func prepareWhisper(_ quality: Quality, report: @escaping ProgressReporter) async throws -> WhisperKit {
         if let w = whisper, whisperVariant == quality.variant { return w }
         whisper = nil
-        report("Sprachmodell wird geladen (nur beim ersten Mal)", 0, nil)
+        report("Sprachmodell wird geladen (nur beim ersten Mal)", -1, nil)
         let folder = try await WhisperKit.download(
             variant: quality.variant,
             downloadBase: Self.modelsDirectory,
@@ -66,7 +66,8 @@ actor TranscriptionEngine {
                 report("Sprachmodell wird heruntergeladen (nur beim ersten Mal)", p.fractionCompleted, nil)
             }
         )
-        report("Sprachmodell wird vorbereitet – beim ersten Mal kann das einige Minuten dauern", 1, nil)
+        // -1 = Dauer unbekannt (die App zeigt dann eine laufende Anzeige mit der vergangenen Zeit statt 100 %)
+        report("Sprachmodell wird vorbereitet – beim ersten Mal kann das einige Minuten dauern", -1, nil)
         let config = WhisperKitConfig(
             downloadBase: Self.modelsDirectory,
             modelFolder: folder.path,
@@ -83,7 +84,7 @@ actor TranscriptionEngine {
 
     private func prepareSpeakerKit(report: @escaping ProgressReporter) async throws -> SpeakerKit {
         if let s = speakerKit { return s }
-        report("Sprecher-Modell wird geladen (nur beim ersten Mal)", 0, nil)
+        report("Sprecher-Modell wird geladen (nur beim ersten Mal)", -1, nil)
         let config = PyannoteConfig(downloadBase: Self.modelsDirectory.path, verbose: false)
         let s = try await SpeakerKit(config)
         try await s.ensureModelsLoaded()
@@ -95,7 +96,7 @@ actor TranscriptionEngine {
 
     func transcribe(url: URL, options: JobOptions, cancel: CancelFlag,
                     report: @escaping ProgressReporter) async throws -> Transcript {
-        report("Audio wird gelesen", 0, nil)
+        report("Audio wird gelesen", -1, nil)
         let samples = try await AudioLoader.load(url: url)
         let duration = Double(samples.count) / AudioLoader.sampleRate
         guard duration > 0.3 else { throw EngineError.noSpeech }

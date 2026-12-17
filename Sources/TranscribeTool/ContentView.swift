@@ -140,7 +140,11 @@ struct JobRow: View {
             case .waiting:
                 Text("Wartet").font(.caption).foregroundStyle(.secondary)
             case .running:
-                ProgressView(value: job.progress).controlSize(.small)
+                if job.progress < 0 {
+                    ProgressView().progressViewStyle(.linear).controlSize(.small)
+                } else {
+                    ProgressView(value: job.progress).controlSize(.small)
+                }
             case .failed:
                 Text("Fehler").font(.caption).foregroundStyle(.red)
             }
@@ -175,8 +179,17 @@ struct JobDetailView: View {
             case .running:
                 VStack(alignment: .leading, spacing: 6) {
                     Text(job.phase)
-                    ProgressView(value: job.progress)
-                    Text("\(Int(job.progress * 100)) %").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    if job.progress < 0 {
+                        ProgressView().progressViewStyle(.linear)
+                    } else {
+                        ProgressView(value: job.progress)
+                    }
+                    TimelineView(.periodic(from: .now, by: 1)) { kontext in
+                        let sekunden = max(0, Int(kontext.date.timeIntervalSince(job.phaseSeit)))
+                        let seit = String(format: "läuft seit %d:%02d", sekunden / 60, sekunden % 60)
+                        Text(job.progress < 0 ? seit : "\(Int(job.progress * 100)) % · \(seit)")
+                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
                 }
             case .failed(let message):
                 Label(message, systemImage: "exclamationmark.triangle.fill")

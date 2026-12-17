@@ -122,6 +122,32 @@ public enum SpurKategorie: String, Codable, CaseIterable, Identifiable {
     }
 
     public var istBild: Bool { [.eigendreh, .orfArchiv, .stock, .inserts].contains(self) }
+
+    /// Vorschlag aus Spur und Clipnamen – nur ein Vorschlag, die Entscheidung trifft man im Import-Dialog.
+    public static func vorschlag(spur: String, beispiele: [String]) -> SpurKategorie? {
+        let namen = beispiele.joined(separator: " ").uppercased()
+        func hat(_ w: [String]) -> Bool { w.contains { namen.contains($0) } }
+        let ton = (spur.components(separatedBy: " · ").last ?? spur).hasPrefix("A")
+        if ton {
+            if hat(["SPRECH", "VOICE", "VO_", "VO ", "OFF", "SCRATCH"]) { return .sprecherScratch }
+            if hat(["MUSIK", "MUSIC", "MUS0", "MUS_", "APM", "SCORE"]) { return .musik }
+            if hat(["ATMO", "AMBI", "SFX", "GERÄUSCH"]) { return .atmo }
+            if hat(["INTERVIEW", "IV_", "IV "]) { return .interview }
+            return nil
+        }
+        if hat(["BB ", "BAUCHBINDE", "INSERT", "GRAFIK", "TITEL"]) { return .inserts }
+        if hat(["ORF", "ARCHIV"]) { return .orfArchiv }
+        if hat(["STOCK", "GETTY", "SHUTTERSTOCK", "POND5", "STORYBLOCKS"]) { return .stock }
+        return nil
+    }
+}
+
+/// Eine belegte Spur einer EDL (für den Import-Dialog)
+public struct SpurInfo: Identifiable, Equatable {
+    public var spur: String
+    public var clips: Int
+    public var beispiele: [String]
+    public var id: String { spur }
 }
 
 /// Ein Eintrag im Export-Verlauf.
@@ -323,7 +349,7 @@ public struct ProjektOrdner {
     }
 
     /// Für den Import-Dialog: belegte Spuren mit Anzahl der Clips und ein paar Beispiel-Clipnamen.
-    public func belegteSpuren(_ fassung: Fassung) throws -> [(spur: String, clips: Int, beispiele: [String])] {
+    public func belegteSpuren(_ fassung: Fassung) throws -> [SpurInfo] {
         var zaehler: [String: Int] = [:]
         var beispiele: [String: [String]] = [:]
         for file in try edls(fassung) {
@@ -336,7 +362,7 @@ public struct ProjektOrdner {
             }
         }
         return zaehler.keys.sorted(by: ProjektOrdner.spurVorher).map { spur in
-            (spur: spur, clips: zaehler[spur] ?? 0, beispiele: beispiele[spur] ?? [])
+            SpurInfo(spur: spur, clips: zaehler[spur] ?? 0, beispiele: beispiele[spur] ?? [])
         }
     }
 

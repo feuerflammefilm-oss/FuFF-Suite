@@ -93,6 +93,10 @@ public enum ProjektSelbsttest {
             print("Belegte Spuren Rohschnitt:", spuren.map { "\($0.spur): \($0.clips) Clips, z. B. \($0.beispiele.joined(separator: ", "))" })
             pruefe(spuren.map(\.spur) == ["V", "A1", "A3"], "Spuren: \(spuren.map(\.spur))")
             pruefe(spuren.first?.clips == 4, "Anzahl Clips auf V: \(spuren.first?.clips ?? -1)")
+            pruefe(SpurKategorie.vorschlag(spur: "A3", beispiele: ["SPRECHER_TAKE_01.WAV"]) == .sprecherScratch, "Vorschlag Sprecher")
+            pruefe(SpurKategorie.vorschlag(spur: "test · A1", beispiele: ["Donauwalzer_Probe.wav", "MUS01"]) == .musik
+                   || SpurKategorie.vorschlag(spur: "test · A1", beispiele: ["Donauwalzer_Probe.wav"]) == nil, "Vorschlag Musik")
+            pruefe(SpurKategorie.vorschlag(spur: "V", beispiele: ["BB HUBER"]) == .inserts, "Vorschlag Inserts")
             p.projekt.spurbelegung = ["V": .eigendreh, "A1": .interview, "A3": .sprecherScratch]
             pruefe(try p.offeneSpuren(roh).isEmpty, "Nach Zuordnung noch offene Spuren")
             pruefe(p.projekt.spuren(.interview) == ["A1"], "Interview-Spuren falsch")

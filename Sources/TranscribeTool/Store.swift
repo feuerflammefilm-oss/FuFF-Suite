@@ -18,8 +18,11 @@ final class Job: ObservableObject, Identifiable {
     let cancelFlag = CancelFlag()
     @Published var state: JobState = .waiting
     @Published var phase = "Wartet"
+    /// 0…1, oder -1 wenn die Dauer der Phase unbekannt ist
     @Published var progress = 0.0
     @Published var preview = ""
+    /// Seit wann die aktuelle Phase läuft (für „läuft seit …“)
+    @Published var phaseSeit = Date()
 
     init(url: URL, options: JobOptions) {
         self.url = url
@@ -203,8 +206,13 @@ final class Store: ObservableObject {
                         Task { @MainActor in
                             guard !job.cancelFlag.isCancelled else { return }
                             // Innerhalb einer Phase soll der Balken nie zurückspringen
-                            job.progress = phase == job.phase ? max(job.progress, progress) : progress
-                            job.phase = phase
+                            if phase != job.phase {
+                                job.phase = phase
+                                job.phaseSeit = Date()
+                                job.progress = progress
+                            } else {
+                                job.progress = progress < 0 ? progress : max(job.progress, progress)
+                            }
                             if let preview { job.preview = preview }
                         }
                     })

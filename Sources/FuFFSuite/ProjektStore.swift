@@ -1,6 +1,7 @@
 import AppKit
 import FuFFCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Das geöffnete Projekt der Suite. Änderungen werden kurz danach automatisch gesichert.
 @MainActor
@@ -94,6 +95,62 @@ final class ProjektStore: ObservableObject {
         liste.insert(url, at: 0)
         zuletzt = Array(liste.prefix(8))
         UserDefaults.standard.set(zuletzt.map(\.path), forKey: Self.zuletztKey)
+    }
+
+    // MARK: Film, Fassungen, Transkript
+
+    func filmVerknuepfen() {
+        let panel = NSOpenPanel()
+        panel.title = "Film verknüpfen"
+        panel.message = "Den Film wählen. Er wird nur verknüpft, nicht kopiert."
+        panel.allowedContentTypes = [.movie, .audiovisualContent]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let u = panel.url else { return }
+        ordner?.projekt.filmPfad = u.path
+    }
+
+    func transkriptWaehlen() {
+        let panel = NSOpenPanel()
+        panel.title = "Transkript"
+        panel.message = "Das Transkript als CSV aus FuFF Transcribe wählen. Es wird in den Projektordner kopiert."
+        panel.allowedContentTypes = [.commaSeparatedText, .plainText]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let u = panel.url else { return }
+        do { try ordner?.transkriptSetzen(u) } catch { meldung = error.localizedDescription }
+    }
+
+    func edlsWaehlen() -> [URL] {
+        let panel = NSOpenPanel()
+        panel.title = "EDL wählen"
+        panel.message = "Eine oder mehrere EDLs (CMX3600) wählen – bei mehreren Bildspuren meist eine je Spur."
+        panel.allowsMultipleSelection = true
+        panel.canChooseFiles = true
+        guard panel.runModal() == .OK else { return [] }
+        return panel.urls
+    }
+
+    @discardableResult
+    func fassungHinzufuegen(name: String, edls: [URL], bildrate: FrameRate) -> Fassung? {
+        do {
+            return try ordner?.fassungHinzufuegen(name: name, edls: edls, bildrate: bildrate)
+        } catch {
+            meldung = error.localizedDescription
+            return nil
+        }
+    }
+
+    func belegteSpuren(_ fassung: Fassung) -> [SpurInfo] {
+        // Wird beim Zeichnen aufgerufen: hier keine Meldung setzen, die Ansicht zeigt „keine Spuren“
+        (try? ordner?.belegteSpuren(fassung)) ?? []
+    }
+
+    /// Für noch nicht zugeordnete Spuren den Vorschlag eintragen
+    func spurenVorschlagen(_ fassung: Fassung) {
+        guard var p = ordner?.projekt else { return }
+        for s in belegteSpuren(fassung) where p.spurbelegung[s.spur] == nil {
+            if let v = SpurKategorie.vorschlag(spur: s.spur, beispiele: s.beispiele) { p.spurbelegung[s.spur] = v }
+        }
+        ordner?.projekt = p
     }
 
     // MARK: Sichern

@@ -10,6 +10,7 @@ struct ProjektView: View {
     enum Bereich: String, CaseIterable, Identifiable {
         case projektdaten = "Projektdaten"
         case personen = "Personen"
+        case dateien = "Film & EDL"
         var id: String { rawValue }
     }
 
@@ -29,7 +30,7 @@ struct ProjektView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 260)
+                .frame(width: 360)
                 Button {
                     if let url = projekte.ordner?.url { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                 } label: {
@@ -43,6 +44,7 @@ struct ProjektView: View {
             switch bereich {
             case .projektdaten: ProjektdatenForm(projekt: projektBinding)
             case .personen: PersonenListe(projekt: projektBinding)
+            case .dateien: ProjektDateienView(projekt: projektBinding)
             }
 
             if !projekte.meldung.isEmpty {

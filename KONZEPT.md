@@ -25,7 +25,7 @@ Alles, was mehrere Listen brauchen, wird **einmal** eingegeben.
 | Insertliste | bleibt in der Suite |
 | AKM-Liste | bleibt in der Suite |
 | Dialogliste | bleibt in der Suite |
-| Transkription (FuFF Transcribe) | **eigene App.** Neu: mehrere Dateien hintereinander als *ein* Transkript (z. B. die 512-MB-Teile eines Rekorders) |
+| Transkription | **bleibt in der Suite** (geändert am 17.12.): nimmt den Film aus dem Projekt, das fertige Transkript geht automatisch ins Projekt, Sprecher werden aus der Personenliste gewählt. Neu: mehrere Dateien hintereinander als *ein* Transkript (z. B. die 512-MB-Teile eines Rekorders) |
 | Umwandlung (FuFF Convert) | **eigene App**, z. B. für Proxys |
 
 Die Suite liest **nur das CSV aus FuFF Transcribe** (Start; Ende; Sprecher; Text). Andere Transkriptformate werden nicht unterstützt.
@@ -117,3 +117,22 @@ Ein Fenster „Exportieren“ mit:
 - **Ein gemeinsames Projektmodell** in `FuFFCore` (Projektdaten, Personen, Dateien, Fassungen, Spurbelegung, Export-Verlauf). Die Werkzeuge lesen daraus und speichern nur ihre eigenen Listendaten.
 - **Doppelten Code zusammenführen:** Filmplayer, Transkript-Einlesen, Produktionsdaten-Fenster, Word-Export, EDL und Timecode (die Schnittliste hat eigene Kopien) wandern nach `FuFFCore`.
 - **Kleine Schritte:** Jeder Auftrag ist einzeln baubar und testbar, und die bestehenden Selbsttests bleiben grün.
+
+## Umsetzungsplan (Stand 17.12.)
+
+Erledigt:
+1. Projektmodell in `FuFFCore` mit Selbsttest
+2. Startbildschirm, Projektfenster mit Projektdaten und Personen
+3. Projekt: Film verknüpfen, Fassungen mit EDL (Ziehen oder Auswählen), Spurbelegung mit Vorschlägen, Transkript
+4. Transkription: laufende Anzeige mit „läuft seit …“ statt 100 %, solange die Dauer unbekannt ist
+
+Als Nächstes, je Werkzeug ein Schritt. Jedes Werkzeug nimmt aus dem Projekt, was es braucht, und zeigt **keine eigenen Projektdaten mehr**:
+
+| Werkzeug | nimmt aus dem Projekt |
+|---|---|
+| Transkription | Film; Ergebnis → Transkript im Projekt; Sprechernamen aus den Personen |
+| Insertliste | Film, EDL, Transkript; Personen (Insert ✓) zur Auswahl beim neuen Insert |
+| Schnittliste | Film und EDL; Sichten mit In/Out, von Schnitt zu Schnitt springen; Kopfdaten aus dem Projekt |
+| AKM-Liste | EDL und Musikspuren laut Spurbelegung; Kopfdaten aus dem Projekt |
+| Dialogliste | Transkript, EDL, Spurbelegung (O-Ton/Sprecher); Personen |
+
