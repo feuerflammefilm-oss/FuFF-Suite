@@ -1,3 +1,4 @@
+import FuFFCore
 import AppKit
 import SwiftUI
 
@@ -12,6 +13,10 @@ public final class AKMListeModule: ObservableObject {
         ContentView()
             .environmentObject(model)
     }
+
+    /// Das geöffnete Projekt der Suite: EDL, Musikspuren und Kopfdaten kommen von dort
+    public func verbinde(_ daten: ProjektDaten?) { model.verbinde(daten) }
+    public func sichern() { model.sichernImProjekt() }
 
     public var newItemCommands: some View { NewItemCommands(model: model) }
     public var saveItemCommands: some View { SaveItemCommands(model: model) }

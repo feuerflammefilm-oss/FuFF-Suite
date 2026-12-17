@@ -20,35 +20,47 @@ struct SuiteView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .id(suite.active)
             }
-            .task(id: projektKennung) { verbindeWerkzeuge() }
+            .task(id: Anbindung(daten: projekte.ordner?.daten, werkzeug: suite.active)) { verbindeWerkzeuge() }
+            .onChange(of: suite.active) { _ in sichereListen() }
         }
     }
 
-    /// Ändert sich, sobald sich ändert, was die Werkzeuge vom Projekt brauchen
-    private var projektKennung: String {
-        guard let o = projekte.ordner else { return "" }
-        return [o.url.path, o.projekt.filmPfad ?? "", titel(o)]
-            .joined(separator: "|") + "|" + o.projekt.personen.map(\.name).joined(separator: ",")
+    /// Ändert sich, sobald sich am Projekt etwas ändert, das die Werkzeuge brauchen – oder ein anderes Werkzeug vorne ist
+    private struct Anbindung: Equatable {
+        var daten: ProjektDaten?
+        var werkzeug: Tool
     }
 
-    private func titel(_ o: ProjektOrdner) -> String {
-        o.projekt.produktion.sendetitel.isEmpty ? o.url.deletingPathExtension().lastPathComponent : o.projekt.produktion.sendetitel
+    /// Listen der Werkzeuge in den Projektordner sichern (beim Wechsel des Werkzeugs)
+    private func sichereListen() {
+        suite.schnittliste.sichern()
+        suite.insertliste.sichern()
+        suite.akm.sichern()
+        suite.dialogliste.sichern()
     }
 
     /// Werkzeuge mit dem geöffneten Projekt verbinden: sie nehmen daraus, was sie brauchen.
+    /// Nur das Werkzeug vorne lädt – die anderen holen es nach, sobald man zu ihnen wechselt.
     private func verbindeWerkzeuge() {
         guard let o = projekte.ordner else {
             suite.transcribe.verbinde(nil)
             return
         }
-        let film = o.projekt.filmPfad.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+        let d = o.daten
         // Protagonist/innen zuerst – sie sprechen im Film am häufigsten
-        let personen = (o.projekt.personen.filter { $0.rolle == .protagonist } + o.projekt.personen.filter { $0.rolle == .team })
+        let personen = (d.personen.filter { $0.rolle == .protagonist } + d.personen.filter { $0.rolle == .team })
             .map(\.name).filter { !$0.isEmpty }
         let store = projekte
         suite.transcribe.verbinde(TranskriptProjekt(
-            pfad: o.url.path, titel: titel(o), film: film, personen: personen,
+            pfad: o.url.path, titel: d.titel, film: d.film, personen: personen,
             uebernehmen: { daten, name in store.transkriptUebernehmen(daten, dateiname: name) }))
+        switch suite.active {
+        case .schnittliste: suite.schnittliste.verbinde(d)
+        case .insertliste: suite.insertliste.verbinde(d)
+        case .akm: suite.akm.verbinde(d)
+        case .dialogliste: suite.dialogliste.verbinde(d)
+        case .projekt, .transcribe, .convert: break
+        }
     }
 
     @ViewBuilder private var toolView: some View {

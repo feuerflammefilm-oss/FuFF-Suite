@@ -108,6 +108,17 @@ public enum ProjektSelbsttest {
             pruefe(try p.offeneSpuren(roh).isEmpty, "Nach Zuordnung noch offene Spuren")
             pruefe(p.projekt.spuren(.interview) == ["A1"], "Interview-Spuren falsch")
 
+            // Was die Werkzeuge bekommen: EDL der aktuellen Fassung, Transkript, Spuren je Kategorie, Listen-Ordner
+            let d = p.daten
+            pruefe(d.edls.map(\.lastPathComponent) == [edl.lastPathComponent], "Werkzeug-EDLs: \(d.edls.map(\.lastPathComponent))")
+            pruefe(d.fassung == "Rohschnitt", "Werkzeug-Fassung: \(d.fassung ?? "-")")
+            pruefe(d.transkript != nil && d.transkriptStand != nil, "Werkzeug-Transkript fehlt")
+            pruefe(d.spuren([.sprecherScratch, .sprecherFinal]) == ["A3"], "Sprecher-Spuren: \(d.spuren([.sprecherScratch, .sprecherFinal]))")
+            pruefe(d.produktion.regie == "Jennifer Test", "Werkzeug-Kopfdaten: Regie \(d.produktion.regie)")
+            let liste = d.listenDatei("Insertliste", endung: "fuffinsert")
+            pruefe(liste.path.hasSuffix(".fuffprojekt/Listen/Insertliste.fuffinsert") && fm.fileExists(atPath: liste.deletingLastPathComponent().path),
+                   "Listen-Ordner: \(liste.path)")
+
             // 5. Export-Verlauf und Dateiname mit Version
             let e1 = p.naechsterExport(liste: "Schnittliste", sender: "ORF", endung: "xlsx")
             pruefe(e1.version == 1, "Erste Version nicht 1")

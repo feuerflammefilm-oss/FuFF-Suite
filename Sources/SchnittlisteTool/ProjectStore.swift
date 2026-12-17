@@ -9,6 +9,8 @@ final class ProjectStore: ObservableObject {
         didSet { dirty = true; scheduleAutosave() }
     }
     @Published var fileURL: URL?
+    /// Welche Projektdateien schon übernommen sind – damit nichts doppelt geladen wird
+    var angewendet: [String: String] = [:]
     @Published var dirty = false
     @Published var selection = Set<UUID>()
     /// Zeile, die gerade im Eingabefeld unter dem Film beschrieben wird

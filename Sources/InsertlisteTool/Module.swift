@@ -20,6 +20,10 @@ public final class InsertlisteModule: ObservableObject {
             .environmentObject(model)
     }
 
+    /// Das geöffnete Projekt der Suite: Film, EDL, Transkript, Kopfdaten und Personen kommen von dort
+    public func verbinde(_ daten: ProjektDaten?) { model.verbinde(daten) }
+    public func sichern() { model.sichernImProjekt() }
+
     public var newItemCommands: some View { NewItemCommands(model: model) }
     public var saveItemCommands: some View { SaveItemCommands(model: model) }
     public var insertMenu: some View { InsertMenu(model: model) }

@@ -26,7 +26,7 @@ let package = Package(
             swiftSettings: v5
         ),
         .target(name: "ConvertTool", swiftSettings: v5),
-        .target(name: "SchnittlisteTool", swiftSettings: v5),
+        .target(name: "SchnittlisteTool", dependencies: ["FuFFCore"], swiftSettings: v5),
         .target(name: "InsertlisteTool", dependencies: ["FuFFCore"], swiftSettings: v5),
         .target(name: "DialoglisteTool", dependencies: ["FuFFCore"], swiftSettings: v5),
         .target(name: "AKMListeTool", dependencies: ["FuFFCore"], swiftSettings: v5),

@@ -14,6 +14,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var hinweise: [String] = []
     @Published var selection: Set<Block.ID> = []
     @Published var projectURL: URL?
+    /// Welche Projektdateien schon übernommen sind – damit nichts doppelt geladen wird
+    var angewendet: [String: String] = [:]
     @Published var dirty = false
     @Published var message: String?          // Rückmeldung (Export, Fehler)
     @Published var showSettings = false

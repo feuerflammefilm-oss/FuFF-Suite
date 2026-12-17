@@ -10,6 +10,8 @@ final class AppModel: ObservableObject {
     }
     @Published var selection: Set<Insert.ID> = []
     @Published var projectURL: URL?
+    /// Welche Projektdateien schon übernommen sind (Kennung je Art) – damit nichts doppelt geladen wird
+    var angewendet: [String: String] = [:]
     @Published var dirty = false
     @Published var message: String?
     @Published var showProduktion = false

@@ -1,3 +1,4 @@
+import FuFFCore
 import AppKit
 import SwiftUI
 
@@ -18,6 +19,10 @@ public final class SchnittlisteModule: ObservableObject {
         MainView()
             .environmentObject(store)
     }
+
+    /// Das geöffnete Projekt der Suite: Film, EDL, Kopfdaten und Spurbelegung kommen von dort
+    public func verbinde(_ daten: ProjektDaten?) { store.verbinde(daten) }
+    public func sichern() { store.sichernImProjekt() }
 
     public var newItemCommands: some View { NewItemCommands(store: store) }
     public var saveItemCommands: some View { SaveItemCommands(store: store) }

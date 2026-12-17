@@ -25,9 +25,11 @@ final class AppModel: ObservableObject {
         didSet { produktion.rememberAsLastUsed(); if oldValue != produktion { markDirty() } }
     }
     @Published var projectURL: URL?
+    /// Welche Projektdateien schon übernommen sind – damit nichts doppelt geladen wird
+    var angewendet: [String: String] = [:]
     @Published var dirty = false
     private var edlTexts: [URL: String] = [:]
-    private var edlOriginalPaths: [URL: String] = [:]
+    var edlOriginalPaths: [URL: String] = [:]
     @Published var selection: MusicWork.ID?
     @Published var candidates: [String: [ResearchCandidate]] = [:]
     @Published var researchLog: [ResearchLog] = []
@@ -39,7 +41,7 @@ final class AppModel: ObservableObject {
     private var cancelRequested = false
     private var loading = false
     func markDirty() { if !loading && !edls.isEmpty { dirty = true } }
-    private var saved: [String: MusicWork] = [:]
+    var saved: [String: MusicWork] = [:]
 
     var warnings: [String] { edls.flatMap { f in f.warnings.map { "\(f.url.lastPathComponent): \($0)" } } }
     var openCount: Int { visibleWorks.filter { !$0.offen.isEmpty }.count }
@@ -140,7 +142,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func parse(_ urls: [URL]) {
+    func parse(_ urls: [URL]) {
         var files: [EDLFile] = []
         for (n, u) in urls.enumerated() {
             let prefix = urls.count > 1 ? "\(u.deletingPathExtension().lastPathComponent) · " : ""
@@ -209,7 +211,7 @@ final class AppModel: ObservableObject {
         return dir.appendingPathComponent(String(h, radix: 16) + ".json")
     }
 
-    private func loadSaved(for urls: [URL]) {
+    func loadSaved(for urls: [URL]) {
         if let d = try? Data(contentsOf: storeURL(for: urls)),
            let list = try? JSONDecoder().decode([MusicWork].self, from: d) {
             saved = Dictionary(list.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
