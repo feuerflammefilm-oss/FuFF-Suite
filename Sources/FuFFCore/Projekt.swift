@@ -1,0 +1,377 @@
+import Foundation
+
+// MARK: - FuFF-Projekt (siehe KONZEPT.md, Abschnitte 1–8)
+//
+// Ein Projekt ist ein Film oder eine Folge. Es liegt als Ordner auf der Platte:
+//
+//     <Titel>.fuffprojekt/
+//         projekt.json      alle Angaben (Projektdaten, Personen, Fassungen, Spurbelegung, Export-Verlauf)
+//         EDL/              Kopien der EDLs, je Fassung
+//         Transkript/       Kopie des Transkripts (CSV aus FuFF Transcribe)
+//         Export/           exportierte Listen
+//
+// Der Film wird nur verknüpft (Pfad), nicht kopiert.
+// Grundregel: Jede Information wird genau einmal erfasst; die Listen lesen sie von hier.
+
+/// Listen bzw. Stellen, auf denen eine Person erscheinen kann.
+public enum Liste: String, Codable, CaseIterable, Identifiable {
+    case insert, abspann, dialogliste, akm, schnittliste, stabliste
+
+    public var id: String { rawValue }
+
+    public var titel: String {
+        switch self {
+        case .insert: return "Insert"
+        case .abspann: return "Abspann"
+        case .dialogliste: return "Dialogliste"
+        case .akm: return "AKM-Liste"
+        case .schnittliste: return "Schnittliste"
+        case .stabliste: return "Stabliste"
+        }
+    }
+}
+
+/// Vor der Kamera oder hinter der Kamera.
+public enum PersonenRolle: String, Codable, CaseIterable {
+    case protagonist, team
+
+    public var titel: String { self == .protagonist ? "Protagonist/in" : "Team" }
+}
+
+/// Eine Person im Projekt – einmal erfasst, auf allen angehakten Listen gültig.
+public struct Person: Codable, Equatable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var rolle: PersonenRolle
+    public var funktion: String
+    public var listen: Set<Liste>
+    public var notiz: String
+
+    /// Neue Person; die Häkchen werden aus Rolle und Funktion vorbelegt.
+    public init(id: UUID = UUID(), name: String, rolle: PersonenRolle, funktion: String,
+                listen: Set<Liste>? = nil, notiz: String = "") {
+        self.id = id
+        self.name = name
+        self.rolle = rolle
+        self.funktion = funktion
+        self.listen = listen ?? Person.vorbelegung(rolle: rolle, funktion: funktion)
+        self.notiz = notiz
+    }
+
+    /// Welche Listen eine Funktion üblicherweise braucht. Von Hand änderbar.
+    public static func vorbelegung(rolle: PersonenRolle, funktion: String) -> Set<Liste> {
+        if rolle == .protagonist { return [.insert, .dialogliste] }
+        let f = funktion.lowercased()
+        var l: Set<Liste> = [.abspann, .stabliste]
+        if f.contains("regie") && !f.contains("assist") { l.formUnion([.akm, .schnittliste]) }
+        if f.contains("produzent") || f.contains("produktion") { l.formUnion([.akm, .schnittliste]) }
+        if f.contains("redaktion") || f.contains("redakteur") { l.insert(.schnittliste) }
+        if f.contains("sprecher") { l.insert(.dialogliste) }
+        return l
+    }
+}
+
+/// Eine Schnittfassung (Rohschnitt, Abnahme, Sendefassung …) mit ihrer EDL.
+/// Eine klassische EDL kennt nur eine Bildspur; bei mehreren Bildspuren gibt es mehrere EDL-Dateien je Fassung.
+public struct Fassung: Codable, Equatable, Identifiable {
+    public var id: UUID
+    public var name: String
+    /// Pfade relativ zum Projektordner, z. B. "EDL/Abnahme/film.edl"
+    public var edlDateien: [String]
+    /// Bildrate als Bezeichnung aus `FrameRate.all`, z. B. "25"
+    public var bildrate: String
+    public var angelegt: Date
+
+    public init(id: UUID = UUID(), name: String, edlDateien: [String], bildrate: String, angelegt: Date = Projekt.jetzt()) {
+        self.id = id
+        self.name = name
+        self.edlDateien = edlDateien
+        self.bildrate = bildrate
+        self.angelegt = angelegt
+    }
+}
+
+/// Was auf einer Spur liegt. Wird beim EDL-Import von Hand gewählt.
+public enum SpurKategorie: String, Codable, CaseIterable, Identifiable {
+    case eigendreh, orfArchiv, stock, inserts
+    case interview, atmo, sprecherScratch, sprecherFinal, musik
+    case sonstiges, ignorieren
+
+    public var id: String { rawValue }
+
+    public var titel: String {
+        switch self {
+        case .eigendreh: return "Eigendreh"
+        case .orfArchiv: return "ORF-Archiv"
+        case .stock: return "Stock"
+        case .inserts: return "Inserts"
+        case .interview: return "Interview"
+        case .atmo: return "Atmo"
+        case .sprecherScratch: return "Sprecher (Scratch)"
+        case .sprecherFinal: return "Sprecher (final)"
+        case .musik: return "Musik"
+        case .sonstiges: return "Sonstiges"
+        case .ignorieren: return "ignorieren"
+        }
+    }
+
+    public var istBild: Bool { [.eigendreh, .orfArchiv, .stock, .inserts].contains(self) }
+}
+
+/// Ein Eintrag im Export-Verlauf.
+public struct ExportEintrag: Codable, Equatable {
+    public var liste: String          // z. B. "Schnittliste"
+    public var sender: String         // z. B. "ORF"
+    public var fassungID: UUID?
+    public var version: Int
+    public var datei: String          // relativ zum Projektordner
+    public var datum: Date
+
+    public init(liste: String, sender: String, fassungID: UUID?, version: Int, datei: String, datum: Date = Projekt.jetzt()) {
+        self.liste = liste
+        self.sender = sender
+        self.fassungID = fassungID
+        self.version = version
+        self.datei = datei
+        self.datum = datum
+    }
+}
+
+/// Alle Angaben eines Projekts (Inhalt von projekt.json).
+public struct Projekt: Codable, Equatable {
+    public static let formatVersion = 1
+
+    public var format: Int = Projekt.formatVersion
+    public var produktion: Produktionsdaten
+    public var personen: [Person] = []
+    /// Verknüpfter Film (absoluter Pfad); wird nicht kopiert.
+    public var filmPfad: String?
+    /// Transkript-Kopie relativ zum Projektordner
+    public var transkriptDatei: String?
+    public var fassungen: [Fassung] = []
+    public var aktuelleFassungID: UUID?
+    /// Spur (z. B. "V", "A1", "Bild2 · V") → Kategorie
+    public var spurbelegung: [String: SpurKategorie] = [:]
+    public var exporte: [ExportEintrag] = []
+
+    public init(produktion: Produktionsdaten = Produktionsdaten()) {
+        self.produktion = produktion
+    }
+
+    public var aktuelleFassung: Fassung? {
+        fassungen.first { $0.id == aktuelleFassungID } ?? fassungen.last
+    }
+
+    /// Personen, die auf einer bestimmten Liste erscheinen
+    public func personenAuf(_ liste: Liste) -> [Person] {
+        personen.filter { $0.listen.contains(liste) }
+    }
+
+    /// Alle Spuren einer Kategorie, z. B. alle Musikspuren für die AKM-Liste
+    public func spuren(_ kategorie: SpurKategorie) -> [String] {
+        spurbelegung.filter { $0.value == kategorie }.map(\.key).sorted()
+    }
+
+    /// Nächste Versionsnummer für eine Liste (je Liste und Sender fortlaufend)
+    public func naechsteVersion(liste: String, sender: String) -> Int {
+        (exporte.filter { $0.liste == liste && $0.sender == sender }.map(\.version).max() ?? 0) + 1
+    }
+
+    /// Dateiname nach dem Muster Titel_Liste_Sender_Fassung_v03.ext
+    public func exportDateiname(liste: String, sender: String, fassung: Fassung?, version: Int, endung: String) -> String {
+        let titel = produktion.sendetitel.isEmpty ? "Projekt" : produktion.sendetitel
+        let teile = [titel, liste, sender, fassung?.name ?? ""]
+            .map(Projekt.dateinamenTeil)
+            .filter { !$0.isEmpty }
+        return teile.joined(separator: "_") + String(format: "_v%02d.", version) + endung
+    }
+
+    /// Nur Buchstaben, Ziffern und Bindestrich; Leerzeichen werden zu Bindestrichen.
+    static func dateinamenTeil(_ s: String) -> String {
+        var out = ""
+        for ch in s.trimmingCharacters(in: .whitespaces) {
+            if ch.isLetter || ch.isNumber { out.append(ch) }
+            else if ch == " " || ch == "-" || ch == "_" { if !out.hasSuffix("-") { out.append("-") } }
+        }
+        return out.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+    }
+
+    /// Aktuelle Zeit auf ganze Sekunden (damit Speichern und Laden exakt gleich bleiben)
+    public static func jetzt() -> Date {
+        Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+    }
+}
+
+// MARK: - Projektordner
+
+public enum ProjektFehler: LocalizedError {
+    case keinProjekt(URL)
+    case neueresFormat(Int)
+    case existiert(URL)
+
+    public var errorDescription: String? {
+        switch self {
+        case .keinProjekt(let u): return "„\(u.lastPathComponent)“ ist kein FuFF-Projekt (projekt.json fehlt)."
+        case .neueresFormat(let v): return "Das Projekt stammt aus einer neueren FuFF Suite (Format \(v)). Bitte die Suite aktualisieren."
+        case .existiert(let u): return "„\(u.lastPathComponent)“ gibt es schon."
+        }
+    }
+}
+
+/// Ein geöffnetes Projekt: Ordner + Inhalt.
+public struct ProjektOrdner {
+    public static let endung = "fuffprojekt"
+    public static let datei = "projekt.json"
+
+    public let url: URL
+    public var projekt: Projekt
+
+    /// Neues Projekt anlegen. Firmenangaben aus `vorlage` werden übernommen, alles Filmbezogene ist leer.
+    public static func anlegen(in elternordner: URL, titel: String, vorlage: Produktionsdaten? = nil) throws -> ProjektOrdner {
+        let name = Projekt.dateinamenTeil(titel).isEmpty ? "Projekt" : Projekt.dateinamenTeil(titel)
+        let url = elternordner.appendingPathComponent(name).appendingPathExtension(endung)
+        if FileManager.default.fileExists(atPath: url.path) { throw ProjektFehler.existiert(url) }
+        let fm = FileManager.default
+        for unter in ["EDL", "Transkript", "Export"] {
+            try fm.createDirectory(at: url.appendingPathComponent(unter), withIntermediateDirectories: true)
+        }
+        var p = Projekt(produktion: (vorlage ?? Produktionsdaten()).nurFirma)
+        p.produktion.sendetitel = titel
+        let ordner = ProjektOrdner(url: url, projekt: p)
+        try ordner.speichern()
+        return ordner
+    }
+
+    public static func oeffnen(_ url: URL) throws -> ProjektOrdner {
+        let json = url.appendingPathComponent(datei)
+        guard FileManager.default.fileExists(atPath: json.path) else { throw ProjektFehler.keinProjekt(url) }
+        let p = try decoder.decode(Projekt.self, from: Data(contentsOf: json))
+        if p.format > Projekt.formatVersion { throw ProjektFehler.neueresFormat(p.format) }
+        return ProjektOrdner(url: url, projekt: p)
+    }
+
+    public func speichern() throws {
+        try ProjektOrdner.encoder.encode(projekt).write(to: url.appendingPathComponent(ProjektOrdner.datei), options: .atomic)
+    }
+
+    // MARK: Dateien
+
+    /// Neue Fassung: die EDLs werden in EDL/<Fassung>/ kopiert. Die neue Fassung wird zur aktuellen.
+    @discardableResult
+    public mutating func fassungHinzufuegen(name: String, edls: [URL], bildrate: FrameRate) throws -> Fassung {
+        var teil = Projekt.dateinamenTeil(name)
+        if teil.isEmpty { teil = "Fassung" }
+        let ziel = url.appendingPathComponent("EDL").appendingPathComponent(teil)
+        try FileManager.default.createDirectory(at: ziel, withIntermediateDirectories: true)
+        var relativ: [String] = []
+        for edl in edls {
+            let kopie = ziel.appendingPathComponent(edl.lastPathComponent)
+            try ProjektOrdner.kopieren(edl, nach: kopie)
+            relativ.append("EDL/\(teil)/\(edl.lastPathComponent)")
+        }
+        let f = Fassung(name: name, edlDateien: relativ, bildrate: bildrate.label)
+        projekt.fassungen.append(f)
+        projekt.aktuelleFassungID = f.id
+        return f
+    }
+
+    /// Transkript (CSV aus FuFF Transcribe) in den Projektordner kopieren; ersetzt ein vorhandenes.
+    public mutating func transkriptSetzen(_ quelle: URL) throws {
+        let kopie = url.appendingPathComponent("Transkript").appendingPathComponent(quelle.lastPathComponent)
+        try ProjektOrdner.kopieren(quelle, nach: kopie)
+        projekt.transkriptDatei = "Transkript/\(quelle.lastPathComponent)"
+    }
+
+    public func absolut(_ relativ: String) -> URL { url.appendingPathComponent(relativ) }
+
+    /// Film verknüpft und erreichbar? (nil = kein Film verknüpft)
+    public var filmGefunden: Bool? {
+        guard let p = projekt.filmPfad, !p.isEmpty else { return nil }
+        return FileManager.default.fileExists(atPath: p)
+    }
+
+    /// Alle EDLs einer Fassung gelesen. Bei mehreren EDLs bekommen die Spuren den Dateinamen vorangestellt.
+    public func edls(_ fassung: Fassung) throws -> [EDLFile] {
+        let rate = FrameRate.byLabel(fassung.bildrate) ?? .standard
+        let mehrere = fassung.edlDateien.count > 1
+        return try fassung.edlDateien.map { rel in
+            let u = absolut(rel)
+            let prefix = mehrere ? u.deletingPathExtension().lastPathComponent + " · " : ""
+            return try EDLParser.parse(u, rate: rate, trackPrefix: prefix)
+        }
+    }
+
+    /// Für den Import-Dialog: belegte Spuren mit Anzahl der Clips und ein paar Beispiel-Clipnamen.
+    public func belegteSpuren(_ fassung: Fassung) throws -> [(spur: String, clips: Int, beispiele: [String])] {
+        var zaehler: [String: Int] = [:]
+        var beispiele: [String: [String]] = [:]
+        for file in try edls(fassung) {
+            for e in file.events {
+                zaehler[e.track, default: 0] += 1
+                let name = e.clipName.isEmpty ? e.reel : e.clipName
+                if beispiele[e.track, default: []].count < 3, !beispiele[e.track, default: []].contains(name) {
+                    beispiele[e.track, default: []].append(name)
+                }
+            }
+        }
+        return zaehler.keys.sorted(by: ProjektOrdner.spurVorher).map { spur in
+            (spur: spur, clips: zaehler[spur] ?? 0, beispiele: beispiele[spur] ?? [])
+        }
+    }
+
+    /// Die Spurbelegung gilt fürs ganze Projekt und wird so von Fassung zu Fassung übernommen.
+    /// Liefert die Spuren einer Fassung, die noch keine Kategorie haben (neu dazugekommen).
+    public func offeneSpuren(_ fassung: Fassung) throws -> [String] {
+        try belegteSpuren(fassung).map(\.spur).filter { projekt.spurbelegung[$0] == nil }
+    }
+
+    // MARK: Export-Verlauf
+
+    /// Zielpfad für den nächsten Export einer Liste (Dateiname mit fortlaufender Version)
+    public func naechsterExport(liste: String, sender: String, endung: String) -> (url: URL, version: Int) {
+        let v = projekt.naechsteVersion(liste: liste, sender: sender)
+        let name = projekt.exportDateiname(liste: liste, sender: sender, fassung: projekt.aktuelleFassung, version: v, endung: endung)
+        return (url.appendingPathComponent("Export").appendingPathComponent(name), v)
+    }
+
+    /// Nach erfolgreichem Export im Verlauf festhalten
+    public mutating func exportVermerken(liste: String, sender: String, version: Int, datei: URL) {
+        let rel = datei.path.hasPrefix(url.path + "/") ? String(datei.path.dropFirst(url.path.count + 1)) : datei.path
+        projekt.exporte.append(ExportEintrag(liste: liste, sender: sender, fassungID: projekt.aktuelleFassung?.id,
+                                             version: version, datei: rel))
+    }
+
+    // MARK: Hilfen
+
+    static func kopieren(_ quelle: URL, nach ziel: URL) throws {
+        let fm = FileManager.default
+        if quelle.standardizedFileURL == ziel.standardizedFileURL { return }
+        if fm.fileExists(atPath: ziel.path) { try fm.removeItem(at: ziel) }
+        try fm.copyItem(at: quelle, to: ziel)
+    }
+
+    /// Bildspuren vor Tonspuren, Tonspuren numerisch (A2 vor A10)
+    static func spurVorher(_ a: String, _ b: String) -> Bool {
+        func schluessel(_ s: String) -> (String, Int, Int, String) {
+            let teile = s.components(separatedBy: " · ")
+            let datei = teile.count > 1 ? teile[0] : ""
+            let spur = teile.last ?? s
+            let ton = spur.hasPrefix("A") ? 1 : 0
+            return (datei, ton, Int(spur.dropFirst()) ?? 0, spur)
+        }
+        return schluessel(a) < schluessel(b)
+    }
+
+    static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }()
+
+    static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+}

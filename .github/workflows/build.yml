@@ -28,6 +28,13 @@ jobs:
           "build/FuFF Suite.app/Contents/Resources/ffmpeg" -hide_banner -encoders \
             | grep -E "libmp3lame|prores_ks|h264_videotoolbox|hevc_videotoolbox|dnxhd"
 
+      - name: Selbsttest Projektmodell (anlegen, Personen, Fassungen, Spurbelegung, Export-Verlauf, Speichern/Öffnen)
+        run: |
+          APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"
+          "$APP" projekt --selbsttest --ordner build/projekttest \
+            --edl Tests/Insertliste/fixtures/test.edl --edl2 Tests/AKMListe/fixtures/musik_synthetisch.edl \
+            --transkript Tests/Insertliste/fixtures/transkript_funktion.csv
+
       - name: Selbsttest AKM-Liste (EDL → ORF-AKM-Liste)
         run: |
           APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"

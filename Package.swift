@@ -14,7 +14,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "FuFFSuite",
-            dependencies: ["TranscribeTool", "ConvertTool", "SchnittlisteTool", "InsertlisteTool", "DialoglisteTool", "AKMListeTool"],
+            dependencies: ["TranscribeTool", "ConvertTool", "SchnittlisteTool", "InsertlisteTool", "DialoglisteTool", "AKMListeTool", "FuFFCore"],
             swiftSettings: v5
         ),
         .target(
