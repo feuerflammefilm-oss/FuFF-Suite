@@ -59,6 +59,12 @@ enum CLI {
                         let b = try p.rueckmeldung(lines: DocxReader.lines(URL(fileURLWithPath: v)))
                         print("Rückmeldung: \(b.text)")
                     }
+                case "--bauchbinden":
+                    // Abgleich mit Bauchbinden in einer EDL (Clipnamen wie „BB HUBER“): Zeiten übernehmen
+                    if let v = next() {
+                        let clips = BauchbindenAbgleich.clips([URL(fileURLWithPath: v)], rate: p.rate, spurbelegung: [:])
+                        print("Abgleich: " + BauchbindenAbgleich.abgleichen(&p, clips: clips).text.replacingOccurrences(of: "\n", with: " | "))
+                    }
                 case "--out": if let v = next() { out = URL(fileURLWithPath: v) }
                 case "--speichern": if let v = next() { saveTo = URL(fileURLWithPath: v) }
                 default: break

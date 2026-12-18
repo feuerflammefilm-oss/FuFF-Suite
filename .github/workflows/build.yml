@@ -100,6 +100,12 @@ jobs:
           grep -q "Ton: Sam Muster, Lu Neu" build/rueck.log
           grep -q "Abspann geändert" build/rueck.log
           grep -q "2 Einträge geändert · 1 neu" build/rueck.log
+          # Abgleich mit der Bauchbinden-Spur: „BB HUBER“ liegt in der EDL bei 10:00:10 → Anna Huber bekommt diese Zeit
+          "$APP" insertliste --cli --produktion $F/produktion_test.fuffprod --edl $F/test.edl --transkript $F/transkript_funktion.csv \
+            --person "10:00:40|Erika Beispiel||" --bauchbinden $F/test.edl --out build/test_bb.docx | tee build/bb.log
+          grep -q "Abgleich: 1 Zeit(en) aus der Bauchbinden-Spur übernommen: Anna Huber → 10:00:10" build/bb.log
+          grep -q "Einträge ohne Bauchbinde in der EDL:.*Erika Beispiel" build/bb.log
+          grep -qE "^10:00:10.Person.Anna Huber" build/bb.log
 
       - name: Selbsttest Dialogliste (Transkript + EDL + Insertliste → Word)
         run: |

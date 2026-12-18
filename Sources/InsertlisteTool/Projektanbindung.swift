@@ -26,7 +26,8 @@ extension AppModel {
             loadFilm(f)
         }
         angewendet["film"] = d.filmKennung
-        if let e = d.edls.first, angewendet["edl"] != d.edlKennung {
+        let neueFassung = angewendet["edl"] != d.edlKennung
+        if let e = d.edls.first, neueFassung {
             do { try loadEDL(e) } catch { message = error.localizedDescription }
         }
         angewendet["edl"] = d.edlKennung
@@ -67,6 +68,12 @@ extension AppModel {
         let bisher = p.abspann.trimmingCharacters(in: .whitespacesAndNewlines)
         if !abspann.isEmpty, bisher.isEmpty || bisher == angewendet["abspann"], p.abspann != abspann { p.abspann = abspann }
         if !abspann.isEmpty { angewendet["abspann"] = abspann }
+        // Neue Fassung: Zeiten der Einträge an die Bauchbinden-Spur der EDL anpassen
+        if neueFassung, !d.edls.isEmpty {
+            let clips = BauchbindenAbgleich.clips(d.edls, rate: d.bildrate, spurbelegung: d.spurbelegung)
+            let r = BauchbindenAbgleich.abgleichen(&p, clips: clips)
+            if !r.leer { message = "Abgleich mit der Fassung „\(d.fassung ?? "")“:\n" + r.text }
+        }
         if p.inserts != projekt.inserts || p.abspann != projekt.abspann { projekt = p }
     }
 
