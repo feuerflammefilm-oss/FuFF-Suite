@@ -193,10 +193,13 @@ jobs:
           sys.exit(1 if fails else 0)
           PY
 
+      # Ist der Speicher für Build-Dateien voll, soll das Release trotzdem erneuert werden.
       - name: Als Download speichern
         uses: actions/upload-artifact@v5
+        continue-on-error: true
         with:
           name: FuFF-Suite
+          retention-days: 5
           path: |
             build/FuFF-Suite.zip
             build/test_akm.xlsx
