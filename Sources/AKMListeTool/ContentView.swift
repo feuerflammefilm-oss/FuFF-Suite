@@ -282,21 +282,31 @@ struct DetailView: View {
                             .font(.callout).foregroundStyle(.secondary)
                     }
                     GroupBox("Angaben für die AKM-Liste") {
-                        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
-                            field("Beitrag / Album", w.beitrag, w.wrappedValue.quellen["beitrag"])
-                            field("Titel", w.titel, w.wrappedValue.quellen["titel"])
-                            field("Interpret", w.interpret, w.wrappedValue.quellen["interpret"])
-                            field("Komponist", w.komponist, w.wrappedValue.quellen["komponist"])
-                            field("Bearbeiter", w.bearbeiter, w.wrappedValue.quellen["bearbeiter"])
-                            field("Autor (Text)", w.autor, w.wrappedValue.quellen["autor"])
-                            field("Verlag / Label", w.verlag, w.wrappedValue.quellen["verlag"])
-                            GridRow {
-                                Text("")
-                                HStack {
-                                    Toggle("Musikvideo", isOn: w.musikvideo)
-                                    Toggle("Live", isOn: w.live)
-                                }
+                        VStack(alignment: .leading, spacing: 8) {
+                            // Was der Sender wirklich braucht: Titel, Interpret, Komponist (Länge rechnet die App)
+                            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                                field("Titel", w.titel, w.wrappedValue.quellen["titel"])
+                                field("Interpret", w.interpret, w.wrappedValue.quellen["interpret"])
+                                field("Komponist", w.komponist, w.wrappedValue.quellen["komponist"])
+                                field("Verlag / Label", w.verlag, w.wrappedValue.quellen["verlag"])
                             }
+                            Text("Verlag nur, wenn er sich leicht finden lässt.").font(.caption).foregroundStyle(.secondary)
+                            DisclosureGroup("Weitere Angaben (selten nötig)") {
+                                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                                    field("Beitrag / Album", w.beitrag, w.wrappedValue.quellen["beitrag"])
+                                    field("Bearbeiter", w.bearbeiter, w.wrappedValue.quellen["bearbeiter"])
+                                    field("Autor (Text)", w.autor, w.wrappedValue.quellen["autor"])
+                                    GridRow {
+                                        Text("")
+                                        HStack {
+                                            Toggle("Musikvideo", isOn: w.musikvideo)
+                                            Toggle("Live", isOn: w.live)
+                                        }
+                                    }
+                                }
+                                .padding(.top, 6)
+                            }
+                            .font(.callout)
                         }
                         .padding(6)
                     }

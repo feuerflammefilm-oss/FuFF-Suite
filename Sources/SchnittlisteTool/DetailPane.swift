@@ -43,20 +43,12 @@ struct RowDetail: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Zeile \(nr)  ·  \(hms(p.length(row)))").font(.title3.weight(.semibold))
                     HStack(spacing: 10) {
-                        TCField(label: "In", frames: row.start - p.recordStart, fps: p.fps) {
+                        TCField(label: "Von", frames: row.start - p.recordStart, fps: p.fps) {
                             store.project.setStart(row.id, to: $0 + p.recordStart)
                         }
-                        TCField(label: "Out", frames: row.end - p.recordStart, fps: p.fps) {
+                        TCField(label: "Bis", frames: row.end - p.recordStart, fps: p.fps) {
                             store.project.setEnd(row.id, to: $0 + p.recordStart)
                         }
-                    }
-                    if p.filmPath != nil {
-                        HStack {
-                            Button("In = Film") { store.project.setStart(row.id, to: store.playheadFrame) }
-                            Button("Out = Film") { store.project.setEnd(row.id, to: store.playheadFrame) }
-                        }
-                        .controlSize(.small)
-                        .help("In- bzw. Out-Punkt auf die aktuelle Stelle im Film setzen")
                     }
                 }
 

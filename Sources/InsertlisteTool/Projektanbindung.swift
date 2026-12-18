@@ -30,6 +30,9 @@ extension AppModel {
             do { try loadEDL(e) } catch { message = error.localizedDescription }
         }
         angewendet["edl"] = d.edlKennung
+        // Team-Personen (Sprecherin, Kamera …) und Personen ohne Insert-Häkchen gehören nicht in die Insertliste
+        nichtInsert = Set(d.personen.filter { $0.rolle == .team || !$0.listen.contains(.insert) }.map { $0.name.lowercased() })
+        projektNamen = Set(d.personen.map { $0.name.lowercased() })
         if let t = d.transkript, angewendet["transkript"] != d.transkriptKennung {
             _ = try? importTranskript(t)
         }
@@ -39,6 +42,9 @@ extension AppModel {
         let vorhanden = Set(projekt.inserts.filter { $0.art == .person }.map { $0.zeile1.lowercased() })
         let neu = d.personen.filter { $0.listen.contains(.insert) && !$0.name.isEmpty && !vorhanden.contains($0.name.lowercased()) }
         var p = projekt
+        // Team-Personen (z. B. die Sprecherin) gehören in den Abspann, nicht in die Insertliste
+        let team = Set(d.personen.filter { $0.rolle == .team }.map { $0.name.lowercased() })
+        p.inserts.removeAll { $0.art == .person && team.contains($0.zeile1.lowercased()) }
         p.inserts += neu.map { Insert(art: .person, tc: nil, zeile1: $0.name, zeile2: $0.funktion, bemerkung: "aus dem Projekt") }
         // Funktion aus der Personenliste, wo das Transkript nur den Namen kennt
         for person in d.personen where !person.funktion.isEmpty {
@@ -48,7 +54,30 @@ extension AppModel {
                 if p.inserts[i].bemerkung == "Funktion fehlt" { p.inserts[i].bemerkung = "" }
             }
         }
-        if p.inserts != projekt.inserts { projekt = p }
+        // Abspann aus dem Team des Projekts (Häkchen „Abspann“): je Funktion eine Zeile „Kamera: Kim Beispiel, Alex Test“.
+        // Solange niemand den Abspann von Hand geändert hat, folgt er der Personenliste.
+        var funktionen: [String] = []
+        var namen: [String: [String]] = [:]
+        for person in d.personen where person.rolle == .team && person.listen.contains(.abspann) && !person.name.isEmpty {
+            let f = person.funktion.isEmpty ? "Mitarbeit" : person.funktion
+            if namen[f] == nil { funktionen.append(f) }
+            namen[f, default: []].append(person.name)
+        }
+        let abspann = funktionen.map { "\($0): \(namen[$0]!.joined(separator: ", "))" }.joined(separator: "\n")
+        let bisher = p.abspann.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !abspann.isEmpty, bisher.isEmpty || bisher == angewendet["abspann"], p.abspann != abspann { p.abspann = abspann }
+        if !abspann.isEmpty { angewendet["abspann"] = abspann }
+        if p.inserts != projekt.inserts || p.abspann != projekt.abspann { projekt = p }
+    }
+
+    /// Personen, die in der Insertliste angelegt wurden und im Projekt noch fehlen (Name, Funktion)
+    func neuePersonen() -> [(name: String, funktion: String)] {
+        var gesehen = Set<String>()
+        return projekt.inserts.filter { $0.art == .person }.compactMap { e in
+            let n = e.zeile1.trimmingCharacters(in: .whitespaces)
+            guard !n.isEmpty, !projektNamen.contains(n.lowercased()), gesehen.insert(n.lowercased()).inserted else { return nil }
+            return (n, e.zeile2.trimmingCharacters(in: .whitespaces))
+        }
     }
 
     /// Beim Wechsel zu einem anderen Werkzeug: Änderungen in den Projektordner sichern

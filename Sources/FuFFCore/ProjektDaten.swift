@@ -41,6 +41,19 @@ public struct ProjektDaten: Equatable {
         return ordner.appendingPathComponent(name).appendingPathExtension(endung)
     }
 
+    /// Ziel für einen Export im Projektordner: Export/Titel_Liste_ORF_Fassung_vNN.endung.
+    /// Die Version zählt je Liste hoch (gezählt werden die Dateien, die schon im Export-Ordner liegen).
+    public func exportZiel(liste: String, sender: String = "ORF", endung: String) -> URL {
+        let export = ordner.appendingPathComponent("Export")
+        try? FileManager.default.createDirectory(at: export, withIntermediateDirectories: true)
+        let teile = [titel, liste, sender, fassung ?? ""].map(Projekt.dateinamenTeil).filter { !$0.isEmpty }
+        let basis = teile.joined(separator: "_")
+        let vorhanden = (try? FileManager.default.contentsOfDirectory(atPath: export.path)) ?? []
+        var version = 1
+        while vorhanden.contains(basis + String(format: "_v%02d.", version) + endung) { version += 1 }
+        return export.appendingPathComponent(basis + String(format: "_v%02d.", version) + endung)
+    }
+
     /// Kennung, an der ein Werkzeug merkt, ob es Film, EDLs oder Transkript neu laden muss
     public var filmKennung: String { film?.path ?? "" }
     public var edlKennung: String { (fassung ?? "") + "|" + edls.map(\.path).joined(separator: "|") }

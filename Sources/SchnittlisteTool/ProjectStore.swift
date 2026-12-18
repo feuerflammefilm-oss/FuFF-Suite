@@ -11,6 +11,17 @@ final class ProjectStore: ObservableObject {
     @Published var fileURL: URL?
     /// Welche Projektdateien schon übernommen sind – damit nichts doppelt geladen wird
     var angewendet: [String: String] = [:]
+    /// Schnitte (Record-In/Out der Bildspuren) aus der EDL der aktuellen Fassung im Projekt –
+    /// zum Springen, auch wenn die EDL nicht in Zeilen übernommen wurde
+    @Published var projektSchnitte: [Int] = []
+    /// EDLs der aktuellen Fassung im Projekt (für „Zeilen aus der EDL bilden“)
+    var projektEDLs: [URL] = []
+    /// Spur → Bildspur der Schnittliste (1 Eigendreh, 2 ORF-Archiv, 3 Stock) laut Spurbelegung des Projekts
+    var projektSpuren: [URL: Int] = [:]
+    /// Exporte landen im Projektordner unter Export/, Dateiname mit Titel, Fassung und Version
+    var exportZiel: (() -> URL)?
+    /// Bitte an die Ansicht, das Beschreibungsfeld zu fokussieren (zählt hoch)
+    @Published var fokusAnfrage = 0
     @Published var dirty = false
     @Published var selection = Set<UUID>()
     /// Zeile, die gerade im Eingabefeld unter dem Film beschrieben wird
@@ -284,6 +295,7 @@ final class ProjectStore: ObservableObject {
     var schnittFrames: [Int] {
         let p = project
         var cuts = Set(p.shots.flatMap { [$0.recordIn, $0.recordOut] })
+        if cuts.isEmpty { cuts = Set(projektSchnitte) }          // EDL im Projekt, aber nicht in Zeilen übernommen
         if cuts.isEmpty { cuts = Set(p.rows.map(\.start)) }      // ohne EDL: Zeilenanfänge
         let ende = p.filmDuration > 0 ? p.filmStart + p.filmDuration : Int.max
         return cuts.filter { $0 >= p.filmStart && $0 < ende }.sorted()
@@ -299,6 +311,36 @@ final class ProjectStore: ObservableObject {
         }
         player.pause()
         player.seek(frame: ziel - project.filmStart, fps: project.fps)
+    }
+
+    /// Beginn der Sequenz aus den EDL-Schnitten: erster Record-In, auf die volle Stunde abgerundet,
+    /// wenn er höchstens 2 Minuten danach liegt (z. B. 01:00:00:00) – sonst der erste Record-In selbst.
+    static func sequenzStart(_ schnitte: [Int], fps: Int) -> Int? {
+        guard let erster = schnitte.min(), fps > 0 else { return nil }
+        let stunde = 3600 * fps
+        let voll = (erster / stunde) * stunde
+        return erster - voll <= 120 * fps ? voll : erster
+    }
+
+    /// Enter beim Mitschreiben: Zeile hier beenden – und gibt es EDL-Schnitte, zuerst zum nächsten Schnitt springen.
+    /// So geht es Schnitt für Schnitt: beschreiben, Enter, beschreiben, Enter …
+    func schnittUndWeiter() {
+        if !schnittFrames.isEmpty, project.filmPath != nil,
+           schnittFrames.contains(where: { $0 > playheadFrame }) {
+            springeZuSchnitt(vorwaerts: true)
+        }
+        cutHere()
+        fokusAnfrage += 1
+    }
+
+    /// Zeilen aus der EDL der aktuellen Fassung bilden (Bildspuren laut Spurbelegung vorbelegt; bestätigen im Dialog)
+    func zeilenAusProjektEDL() {
+        var liste: [PendingEDL] = []
+        for u in projektEDLs {
+            guard let edl = try? EDL.load(u, fps: project.fps) else { continue }
+            liste.append(PendingEDL(url: u, edl: edl, track: projektSpuren[u] ?? 0))
+        }
+        if liste.isEmpty { error = "Im Projekt ist noch keine EDL. Unter „Projekt“ eine Fassung hinzufügen." } else { pendingImport = liste }
     }
 
     private var keyMonitor: Any?
@@ -320,8 +362,16 @@ final class ProjectStore: ObservableObject {
             if let text = window.firstResponder as? NSTextView {
                 // Esc beendet das Tippen, danach gehören alle Tasten wieder dem Film
                 if event.keyCode == 53 { window.makeFirstResponder(nil); return nil }
-                // Einzeiliges Feld: nur ↑/↓ gehen an den Film, alles andere ist Text
-                guard text.isFieldEditor, event.keyCode == 126 || event.keyCode == 125 else { return event }
+                // Einzeiliges Feld: ↑/↓ gehen immer an den Film, ←/→ nur solange das Feld leer ist
+                // (sonst bewegen sie den Cursor im Text)
+                guard text.isFieldEditor else { return event }
+                let pfeilHoch = event.keyCode == 126 || event.keyCode == 125
+                let pfeilSeite = (event.keyCode == 123 || event.keyCode == 124) && text.string.isEmpty
+                guard pfeilHoch || pfeilSeite else { return event }
+            } else if event.keyCode == 36 || event.keyCode == 76 {
+                // Enter ohne Textfeld: Schnitt hier (bzw. zum nächsten EDL-Schnitt) und gleich weiterschreiben
+                self.schnittUndWeiter()
+                return nil
             }
             let bild = self.playheadFrame - self.project.filmStart
             switch (self.tastenModus, event.keyCode) {
@@ -370,9 +420,13 @@ final class ProjectStore: ObservableObject {
                         project.filmStart = tc
                     } else if !project.sources.isEmpty {
                         project.filmStart = project.recordStart   // Film beginnt mit der Sequenz
+                    } else if let start = Self.sequenzStart(projektSchnitte, fps: project.fps) {
+                        project.filmStart = start                 // EDL im Projekt, aber (noch) nicht in Zeilen
                     } else {
                         project.filmStart = 0
                     }
+                    // Ohne übernommene EDL beginnt die Sendung mit dem Film (Liste zählt ab 00:00:00)
+                    if project.sources.isEmpty { project.recordStart = project.filmStart }
                 }
                 project.startLoggingIfEmpty()
                 transcripts = TranscriptLibrary.load()
@@ -552,10 +606,20 @@ final class ProjectStore: ObservableObject {
     // MARK: - Export
 
     func exportExcel() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
-        panel.nameFieldStringValue = suggestedName + ".xlsx"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard !project.rows.isEmpty else {
+            error = "Die Schnittliste hat noch keine Zeilen. Film abspielen und mit Enter Schnitte setzen – oder „Zeilen aus der EDL bilden“."
+            return
+        }
+        let url: URL
+        if let ziel = exportZiel?() {
+            url = ziel      // im Projekt: Export/Titel_Schnittliste_ORF_Fassung_vNN.xlsx
+        } else {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
+            panel.nameFieldStringValue = suggestedName + ".xlsx"
+            guard panel.runModal() == .OK, let u = panel.url else { return }
+            url = u
+        }
         do {
             try XLSXExport.data(project: project, transcripts: transcripts).write(to: url, options: .atomic)
             NSWorkspace.shared.activateFileViewerSelecting([url])

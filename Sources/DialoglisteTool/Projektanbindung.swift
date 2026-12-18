@@ -41,6 +41,21 @@ extension AppModel {
         if !sprecher.isEmpty, s.sprecherSpuren != sprecher { s.sprecherSpuren = sprecher; geaendert = true }
 
         if geaendert { session = s }
+
+        // Personen des Projekts: Team mit Funktion Sprecher/in → OFF-Text (mit Namen der Stimme),
+        // Protagonist/innen → O-Ton mit Name und Funktion. Eigene Zuordnungen von Hand bleiben unangetastet.
+        var zuordnung = session.sprecherZuordnung
+        for info in speakers {
+            let name = (info.label.components(separatedBy: ",").first ?? info.label).trimmingCharacters(in: .whitespaces).lowercased()
+            guard zuordnung[info.label] == nil,
+                  let person = d.personen.first(where: { $0.name.lowercased() == name }) else { continue }
+            if person.rolle == .team && person.funktion.lowercased().contains("sprech") {
+                zuordnung[info.label] = SpeakerSetting(rolle: .sprecher, stimme: person.name)
+            } else if person.rolle == .protagonist {
+                zuordnung[info.label] = SpeakerSetting(rolle: .person, name: person.name, funktion: person.funktion)
+            }
+        }
+        if zuordnung != session.sprecherZuordnung { session.sprecherZuordnung = zuordnung }
     }
 
     func sichernImProjekt() {

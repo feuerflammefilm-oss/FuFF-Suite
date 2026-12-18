@@ -119,6 +119,16 @@ final class ProjektStore: ObservableObject {
         do { try ordner?.transkriptSetzen(u) } catch { meldung = error.localizedDescription }
     }
 
+    /// Personen, die in einem Werkzeug (z. B. der Insertliste) angelegt wurden, als Protagonist/innen ins Projekt
+    func protagonistenUebernehmen(_ neu: [(name: String, funktion: String)]) {
+        guard var p = ordner?.projekt else { return }
+        let da = Set(p.personen.map { $0.name.lowercased() })
+        let dazu = neu.filter { !da.contains($0.name.lowercased()) }
+        guard !dazu.isEmpty else { return }
+        p.personen += dazu.map { Person(name: $0.name, rolle: .protagonist, funktion: $0.funktion) }
+        ordner?.projekt = p
+    }
+
     /// Fertiges Transkript aus der Transkription der Suite ins Projekt schreiben
     func transkriptUebernehmen(_ daten: Data, dateiname: String) {
         guard ordner != nil else { return }

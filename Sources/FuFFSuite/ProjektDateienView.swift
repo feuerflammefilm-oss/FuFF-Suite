@@ -96,10 +96,21 @@ struct ProjektDateienView: View {
                             Image(systemName: f.id == projekt.aktuelleFassung?.id ? "largecircle.fill.circle" : "circle")
                                 .foregroundStyle(f.id == projekt.aktuelleFassung?.id ? Color.accentColor : .secondary)
                             VStack(alignment: .leading, spacing: 1) {
-                                TextField("Name der Fassung", text: fassungsName(f.id))
-                                    .textFieldStyle(.plain)
-                                    .fontWeight(f.id == projekt.aktuelleFassung?.id ? .semibold : .regular)
-                                    .help("Klicken, um die Fassung umzubenennen – z. B. Rohschnitt, Abnahme, Endschnitt, Sendefassung")
+                                HStack(spacing: 6) {
+                                    TextField("Name der Fassung", text: fassungsName(f.id))
+                                        .textFieldStyle(.roundedBorder)
+                                        .fontWeight(f.id == projekt.aktuelleFassung?.id ? .semibold : .regular)
+                                        .frame(maxWidth: 240)
+                                        .help("Name der Fassung – hineinklicken und umbenennen, z. B. Abnahme oder Final Cut")
+                                    Menu {
+                                        ForEach(["Rohschnitt", "Abnahme", "Feinschnitt", "Final Cut", "Sendefassung"], id: \.self) { n in
+                                            Button(n) { fassungsName(f.id).wrappedValue = n }
+                                        }
+                                    } label: { Image(systemName: "pencil") }
+                                    .menuStyle(.borderlessButton)
+                                    .fixedSize()
+                                    .help("Üblichen Namen wählen")
+                                }
                                 Text(f.edlDateien.map { URL(fileURLWithPath: $0).lastPathComponent }.joined(separator: ", ")
                                      + " · \(f.bildrate) B/s · " + f.angelegt.formatted(date: .abbreviated, time: .shortened))
                                     .font(.caption).foregroundStyle(.secondary)

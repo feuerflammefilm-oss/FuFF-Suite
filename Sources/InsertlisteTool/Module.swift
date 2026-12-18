@@ -23,6 +23,8 @@ public final class InsertlisteModule: ObservableObject {
     /// Das geöffnete Projekt der Suite: Film, EDL, Transkript, Kopfdaten und Personen kommen von dort
     public func verbinde(_ daten: ProjektDaten?) { model.verbinde(daten) }
     public func sichern() { model.sichernImProjekt() }
+    /// In der Insertliste angelegte Personen, die im Projekt noch fehlen – die Suite übernimmt sie als Protagonist/innen
+    public func neuePersonen() -> [(name: String, funktion: String)] { model.neuePersonen() }
 
     public var newItemCommands: some View { NewItemCommands(model: model) }
     public var saveItemCommands: some View { SaveItemCommands(model: model) }

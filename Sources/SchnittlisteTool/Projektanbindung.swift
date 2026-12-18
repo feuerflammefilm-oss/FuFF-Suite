@@ -39,28 +39,42 @@ extension ProjectStore {
         }
         angewendet["film"] = d.filmKennung
 
-        // EDL der aktuellen Fassung: Spuren laut Spurbelegung vorschlagen, Übernahme wie gewohnt bestätigen
-        if !d.edls.isEmpty, angewendet["edl"] != d.edlKennung {
+        // EDL der aktuellen Fassung: Schnitte zum Springen; Zeilen erst auf Wunsch („Zeilen aus der EDL bilden“)
+        if angewendet["edl"] != d.edlKennung {
             angewendet["edl"] = d.edlKennung
-            let schonDa = Set(project.sources.map(\.name)) == Set(d.edls.map(\.lastPathComponent))
-            if !schonDa {
-                let mehrere = d.edls.count > 1
-                var liste: [PendingEDL] = []
-                for u in d.edls {
-                    guard let edl = try? EDL.load(u, fps: project.fps) else { continue }
-                    let spur = (mehrere ? u.deletingPathExtension().lastPathComponent + " · " : "") + "V"
-                    let track: Int
-                    switch d.spurbelegung[spur] {
-                    case .eigendreh: track = 1
-                    case .orfArchiv: track = 2
-                    case .stock: track = 3
-                    default: track = 0
-                    }
-                    liste.append(PendingEDL(url: u, edl: edl, track: track))
+            projektEDLs = d.edls
+            let mehrere = d.edls.count > 1
+            var spuren: [URL: Int] = [:]
+            var schnitte = Set<Int>()
+            for u in d.edls {
+                let prefix = mehrere ? u.deletingPathExtension().lastPathComponent + " · " : ""
+                switch d.spurbelegung[prefix + "V"] {
+                case .eigendreh: spuren[u] = 1
+                case .orfArchiv: spuren[u] = 2
+                case .stock: spuren[u] = 3
+                default: spuren[u] = 0
                 }
-                if !liste.isEmpty { pendingImport = liste }
+                if let f = try? EDLParser.parse(u, rate: d.bildrate, trackPrefix: prefix) {
+                    for e in f.events where e.track.hasSuffix("V") && d.spurbelegung[e.track] != .ignorieren {
+                        schnitte.insert(e.recordIn)
+                        schnitte.insert(e.recordOut)
+                    }
+                }
+            }
+            projektSpuren = spuren
+            projektSchnitte = schnitte.sorted()
+            // Film ohne eigene Timecode-Spur zählte ab 0: an den Beginn der Sequenz legen, sonst passen die Schnitte nicht
+            if project.sources.isEmpty, project.filmStart == 0, project.filmPath != nil,
+               let start = Self.sequenzStart(projektSchnitte, fps: project.fps), start > 0 {
+                // schon mitgeschriebene Zeilen bleiben an derselben Filmstelle
+                var p = project
+                for i in p.rows.indices { p.rows[i].start += start; p.rows[i].end += start }
+                p.filmStart = start
+                p.recordStart = start
+                project = p
             }
         }
+        exportZiel = { d.exportZiel(liste: "Schnittliste", endung: "xlsx") }
     }
 
     func sichernImProjekt() {

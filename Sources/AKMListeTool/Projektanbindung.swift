@@ -28,6 +28,10 @@ extension AppModel {
         let belegt = Set(musik).intersection(audioTracks)
         musicTracks = belegt.isEmpty ? MusicAnalysis.suggestedMusicTracks(edls.flatMap(\.events)) : belegt
         dirty = true
+        // Angaben gleich im Hintergrund suchen (abschaltbar: defaults write at.fuff.suite akm.autoRecherche -bool NO)
+        if UserDefaults.standard.object(forKey: "akm.autoRecherche") as? Bool ?? true, !researchTargets.isEmpty {
+            researchAll()
+        }
     }
 
     func sichernImProjekt() {

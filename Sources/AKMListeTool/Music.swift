@@ -65,11 +65,12 @@ struct MusicWork: Identifiable, Codable, Hashable {
     func seconds(rate: FrameRate) -> Int { Int((Double(totalFrames) / rate.fps).rounded()) }
     var offen: [String] {
         if ausschliessen || geloescht { return [] }
+        // Pflicht für den Sender: Titel, Interpret, Komponist (Länge rechnet die App). Verlag nur, wenn leicht zu finden.
         var o: [String] = []
+        if titel.isEmpty { o.append("Titel") }
+        if interpret.isEmpty { o.append("Interpret") }
         if komponist.isEmpty { o.append("Komponist") }
         else if (quellen["komponist"] ?? "").hasPrefix("Dateiname") { o.append("Komponist prüfen") }
-        if verlag.isEmpty { o.append("Verlag") }
-        if quellen["titel"] == "Dateiname" { o.append("Titel prüfen") }
         return o
     }
 }

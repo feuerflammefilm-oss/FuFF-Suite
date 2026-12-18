@@ -127,7 +127,7 @@ struct LoggingPanel: View {
                 Spacer()
                 Button("OT") { store.insertOT(); focused = true }
                     .help("„OT Name“ einsetzen – Name aus dem Transkript (⌃O)")
-                Button("Schnitt ⏎") { store.cutHere(); focused = true }
+                Button("Schnitt ⏎") { store.schnittUndWeiter(); focused = true }
                     .keyboardShortcut(.return, modifiers: .command)
                     .help("Zeile hier beenden, neue beginnt (⏎ im Textfeld oder ⌘⏎)")
             }
@@ -142,6 +142,7 @@ struct LoggingPanel: View {
             if !focused || store.row(store.activeRowID) == nil { store.followPlayhead() }
         }
         .onAppear { store.followPlayhead() }
+        .onChange(of: store.fokusAnfrage) { focused = true }
     }
 }
 
@@ -163,7 +164,7 @@ struct DescriptionField: View {
                 .font(.title3)
                 .focused(focused)
                 .onSubmit {
-                    store.cutHere()
+                    store.schnittUndWeiter()
                     focused.wrappedValue = true
                 }
                 .onKeyPress(.tab) {

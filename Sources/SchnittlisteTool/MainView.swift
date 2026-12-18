@@ -56,7 +56,9 @@ struct MainView: View {
             ToolbarItemGroup {
                 Button { store.chooseFilm() } label: { Label("Film laden", systemImage: "play.rectangle") }
                     .help("Fertigen Film zum Mitschauen und Mitschreiben laden (⌘L)")
-                Button { store.chooseEDLs() } label: { Label("EDL laden", systemImage: "film.stack") }
+                Button { store.projektEDLs.isEmpty ? store.chooseEDLs() : store.zeilenAusProjektEDL() } label: {
+                    Label(store.projektEDLs.isEmpty ? "EDL laden" : "Zeilen aus EDL", systemImage: "film.stack")
+                }
                     .help("EDL laden (eine mit allen Spuren oder je Videospur eine)")
                 Button { store.mergeSelection() } label: { Label("Zusammenfassen", systemImage: "arrow.down.right.and.arrow.up.left") }
                     .disabled(store.selection.count < 2)
@@ -67,7 +69,6 @@ struct MainView: View {
                 Button { store.showSettings = true } label: { Label("Spuren & Regeln", systemImage: "slider.horizontal.3") }
                     .help("Videospuren, Materialarten und Clip-Regeln")
                 Button { store.exportExcel() } label: { Label("Excel", systemImage: "tablecells") }
-                    .disabled(store.project.rows.isEmpty)
                     .help("Als ORF-Ausschnitt-Erfassung (Excel) exportieren (⌘E)")
             }
         }

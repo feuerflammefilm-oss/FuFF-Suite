@@ -12,6 +12,10 @@ final class AppModel: ObservableObject {
     @Published var projectURL: URL?
     /// Welche Projektdateien schon übernommen sind (Kennung je Art) – damit nichts doppelt geladen wird
     var angewendet: [String: String] = [:]
+    /// Namen aus dem Projekt, die nicht in die Insertliste gehören (Team, z. B. die Sprecherin) – klein geschrieben
+    var nichtInsert: Set<String> = []
+    /// Alle Personennamen des Projekts (klein) – um neue Personen der Liste ans Projekt zu melden
+    var projektNamen: Set<String> = []
     @Published var dirty = false
     @Published var message: String?
     @Published var showProduktion = false
@@ -345,7 +349,7 @@ final class AppModel: ObservableObject {
         let vorhanden = Set(projekt.inserts.filter { $0.art == .person }.map { $0.zeile1.lowercased() })
         var neu: [Insert] = []
         var p = projekt
-        for g in gefunden {
+        for g in gefunden where !nichtInsert.contains(g.name.lowercased()) {
             let tc = p.startFrames + Int((g.zeit * rate.fps).rounded())
             if vorhanden.contains(g.name.lowercased()) {
                 // Schon in der Liste (z. B. aus dem Projekt), aber noch ohne Timecode: erster Auftritt im Transkript

@@ -230,7 +230,7 @@ final class AppModel: ObservableObject {
 
     /// Online-Recherche nur für veröffentlichte Musik: Bibliotheksmusik (UPM …) steht nicht in MusicBrainz.
     var researchTargets: [MusicWork] {
-        works.filter { !$0.ausschliessen && !$0.geloescht && $0.bibliothek.isEmpty && ($0.komponist.isEmpty || $0.verlag.isEmpty) }
+        works.filter { !$0.ausschliessen && !$0.geloescht && $0.bibliothek.isEmpty && ($0.komponist.isEmpty || $0.interpret.isEmpty) }
     }
     var exportWorks: [MusicWork] { works.filter { !$0.ausschliessen && !$0.geloescht } }
 
@@ -238,12 +238,16 @@ final class AppModel: ObservableObject {
         let targets = researchTargets
         guard !targets.isEmpty else { return }
         cancelRequested = false
-        busy = BusyState(title: "Musik recherchieren (MusicBrainz)", total: targets.count)
+        busy = BusyState(title: "Musik recherchieren (Apple-Musikkatalog, MusicBrainz)", total: targets.count)
         Task {
-            for (n, w) in targets.enumerated() {
+            for (n, w0) in targets.enumerated() {
                 if cancelRequested { break }
                 busy?.done = n
-                busy?.detail = "\(n + 1) von \(targets.count): \(w.titel)"
+                busy?.detail = "\(n + 1) von \(targets.count): \(w0.titel)"
+                // Zuerst Interpret/Album aus dem Apple-Katalog, damit MusicBrainz den Komponisten genauer findet
+                await katalogErgaenzen(w0.key)
+                guard let w = works.first(where: { $0.key == w0.key }) else { continue }
+                if !w.komponist.isEmpty && !w.interpret.isEmpty { continue }
                 await runSearch(w)
                 if let c = candidates[w.key], c.count == 1, !(searchStatus[w.key] ?? "").contains("locker") {
                     await choose(c[0], for: w.key, quiet: true)
@@ -260,13 +264,30 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Interpret, Album und genauen Titel aus dem Apple-Musikkatalog ergänzen – nur leere bzw. aus dem Dateinamen
+    /// geratene Felder, nie Eingaben des Nutzers. Herkunft „Apple-Musikkatalog“ (bitte prüfen).
+    func katalogErgaenzen(_ key: String) async {
+        guard let w = works.first(where: { $0.key == key }), w.interpret.isEmpty else { return }
+        let text = MusicAnalysis.titleSuggestion(w.key)
+        guard let t = await ITunesSuche.shared.suche(text), let i = works.firstIndex(where: { $0.key == key }) else { return }
+        var n = works[i]
+        let quelle = "Apple-Musikkatalog"
+        if n.interpret.isEmpty, !t.interpret.isEmpty { n.interpret = t.interpret; n.quellen["interpret"] = quelle }
+        if n.beitrag.isEmpty, !t.album.isEmpty { n.beitrag = t.album; n.quellen["beitrag"] = quelle }
+        if (n.titel.isEmpty || n.quellen["titel"] == "Dateiname"), !t.titel.isEmpty { n.titel = t.titel; n.quellen["titel"] = quelle }
+        works[i] = n
+        searchStatus[key] = "Apple-Musikkatalog: \(t.interpret) – \(t.titel) – bitte prüfen."
+        markDirty(); persist()
+    }
+
     func researchOne(_ key: String) {
         guard let w = works.first(where: { $0.key == key }), !searching.contains(key) else { return }
         searching.insert(key)
         searchStatus[key] = "Suche läuft …"
         Task {
             defer { searching.remove(key) }
-            await runSearch(w)
+            await katalogErgaenzen(key)
+            await runSearch(works.first(where: { $0.key == key }) ?? w)
         }
     }
 

@@ -161,6 +161,8 @@ private struct RowsMenu: View {
         Button("Zeile löschen") { store.removeSelection() }
             .disabled(store.selection.isEmpty)
         Divider()
+        Button("Zeilen aus der EDL bilden …") { store.zeilenAusProjektEDL() }
+            .help("Aus der EDL der aktuellen Fassung je Einstellung eine Zeile bilden – sonst schreibst du die Zeilen selbst mit Enter")
         Button("Spuren & Regeln …") { store.showSettings = true }
             .keyboardShortcut(",", modifiers: [.command, .option])
     }

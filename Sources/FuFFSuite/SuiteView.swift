@@ -33,6 +33,8 @@ struct SuiteView: View {
 
     /// Listen der Werkzeuge in den Projektordner sichern (beim Wechsel des Werkzeugs)
     private func sichereListen() {
+        // Wer in der Insertliste neu angelegt wurde, steht danach auch in der Personenliste des Projekts
+        projekte.protagonistenUebernehmen(suite.insertliste.neuePersonen())
         suite.schnittliste.sichern()
         suite.insertliste.sichern()
         suite.akm.sichern()
