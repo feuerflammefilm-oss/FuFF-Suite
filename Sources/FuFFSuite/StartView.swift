@@ -11,13 +11,6 @@ struct StartView: View {
         VStack(spacing: 26) {
             Spacer(minLength: 20)
             VStack(spacing: 8) {
-                if let image = NSImage(named: "SuiteLogo") {
-                    Image(nsImage: image)
-                        .renderingMode(.template)
-                        .resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-                        .foregroundStyle(.primary)
-                        .frame(width: 72, height: 72)
-                }
                 Text("FuFF Suite").font(.largeTitle.weight(.heavy))
                 Text("Ein Projekt ist ein Film. Alles wird einmal erfasst und gilt für alle Listen.")
                     .foregroundStyle(.secondary)

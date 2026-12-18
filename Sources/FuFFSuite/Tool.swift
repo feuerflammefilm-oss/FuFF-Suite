@@ -63,9 +63,9 @@ enum Tool: String, CaseIterable, Identifiable {
         case .projekt: "folder.fill"
         case .transcribe: "waveform"
         case .convert: "arrow.triangle.2.circlepath"
-        case .schnittliste: "film.stack"
-        case .insertliste: "textformat"
-        case .dialogliste: "text.bubble"
+        case .schnittliste: "film"
+        case .insertliste: "text.below.photo"
+        case .dialogliste: "bubble.left.and.bubble.right"
         case .akm: "music.note.list"
         }
     }
