@@ -293,7 +293,7 @@ struct DetailView: View {
                             Text("Verlag nur, wenn er sich leicht finden lässt.").font(.caption).foregroundStyle(.secondary)
                             DisclosureGroup("Weitere Angaben (selten nötig)") {
                                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
-                                    field("Beitrag / Album", w.beitrag, w.wrappedValue.quellen["beitrag"])
+                                    field("Beitrag", w.beitrag, w.wrappedValue.quellen["beitrag"])
                                     field("Bearbeiter", w.bearbeiter, w.wrappedValue.quellen["bearbeiter"])
                                     field("Autor (Text)", w.autor, w.wrappedValue.quellen["autor"])
                                     GridRow {
@@ -501,6 +501,8 @@ struct BusySheet: View {
                 HStack {
                     Spacer()
                     if let u = b.finishedURL {
+                        Button("Schließen (Esc)") { model.busy = nil }
+                            .keyboardShortcut(.cancelAction)
                         Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([u]); model.busy = nil }
                         Button("Öffnen") { NSWorkspace.shared.open(u); model.busy = nil }
                             .keyboardShortcut(.defaultAction)

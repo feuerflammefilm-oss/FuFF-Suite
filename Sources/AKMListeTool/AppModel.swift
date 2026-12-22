@@ -273,7 +273,6 @@ final class AppModel: ObservableObject {
         var n = works[i]
         let quelle = "Apple-Musikkatalog"
         if n.interpret.isEmpty, !t.interpret.isEmpty { n.interpret = t.interpret; n.quellen["interpret"] = quelle }
-        if n.beitrag.isEmpty, !t.album.isEmpty { n.beitrag = t.album; n.quellen["beitrag"] = quelle }
         if (n.titel.isEmpty || n.quellen["titel"] == "Dateiname"), !t.titel.isEmpty { n.titel = t.titel; n.quellen["titel"] = quelle }
         works[i] = n
         searchStatus[key] = "Apple-Musikkatalog: \(t.interpret) – \(t.titel) – bitte prüfen."
@@ -335,7 +334,7 @@ final class AppModel: ObservableObject {
             w.quellen[f] = "MusicBrainz"
             works[i] = w
         }
-        put("titel", c.titel); put("interpret", c.interpret); put("beitrag", c.album)
+        put("titel", c.titel); put("interpret", c.interpret)
         do {
             let d = try await MusicBrainz.shared.details(c)
             researchLog.append(contentsOf: d.log)
@@ -346,7 +345,7 @@ final class AppModel: ObservableObject {
         candidates[key] = nil
         markDirty()
         if let w = works.first(where: { $0.key == key }) {
-            let got = [("Komponist", w.komponist), ("Verlag/Label", w.verlag), ("Album", w.beitrag)]
+            let got = [("Komponist", w.komponist), ("Verlag/Label", w.verlag)]
                 .filter { !$0.1.isEmpty }.map(\.0)
             searchStatus[key] = "Übernommen von MusicBrainz: Titel, Interpret" + (got.isEmpty ? "" : ", " + got.joined(separator: ", "))
                 + (w.komponist.isEmpty ? ". Komponist ist dort nicht eingetragen – bitte selbst ergänzen." : ". Bitte prüfen.")

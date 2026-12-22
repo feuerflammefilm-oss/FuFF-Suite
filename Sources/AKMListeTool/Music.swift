@@ -56,6 +56,11 @@ struct MusicWork: Identifiable, Codable, Hashable {
         musikvideo = try c.decodeIfPresent(Bool.self, forKey: .musikvideo) ?? false
         live = try c.decodeIfPresent(Bool.self, forKey: .live) ?? false
         quellen = try c.decodeIfPresent([String: String].self, forKey: .quellen) ?? [:]
+        // „Beitrag“ ist nicht das Album: früher automatisch eingesetzte Alben wieder entfernen (von Hand Eingetragenes bleibt)
+        if let q = quellen["beitrag"], q.hasPrefix("Apple") || q.hasPrefix("MusicBrainz") || q.hasPrefix("Dateiname") {
+            beitrag = ""
+            quellen["beitrag"] = nil
+        }
         ausschliessen = try c.decodeIfPresent(Bool.self, forKey: .ausschliessen) ?? false
         bibliothek = try c.decodeIfPresent(String.self, forKey: .bibliothek) ?? ""
         trackID = try c.decodeIfPresent(String.self, forKey: .trackID) ?? ""
@@ -160,7 +165,6 @@ enum MusicAnalysis {
                     w.quellen["titel"] = "Dateiname (\(lib.bibliothek))"
                     w.bibliothek = lib.bibliothek
                     w.trackID = lib.trackID
-                    if !lib.album.isEmpty { w.beitrag = lib.album; w.quellen["beitrag"] = "Dateiname (\(lib.bibliothek))" }
                     if !lib.komponisten.isEmpty {
                         w.komponist = lib.komponisten
                         w.quellen["komponist"] = "Dateiname (\(lib.bibliothek), nur Nachnamen)"
