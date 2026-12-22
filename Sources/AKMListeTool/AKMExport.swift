@@ -2,10 +2,11 @@ import FuFFCore
 import Foundation
 
 /// Schreibt die ORF-Musikaufstellung (Vorlage „ORF_AKMliste_Vorlage.xlsx“).
-/// Zellpositionen aus der Analyse der vom Nutzer gelieferten Vorlage (Stand 11/2026).
+/// Vorlage: ORF AKM-Eingabeformular 2025 (in .xlsx umgewandelt, Blattschutz entfernt). Zellen laut den
+/// benannten Bereichen des Formulars (VCode AS1, ListNr AS2, ktr H3, zTitel G15 …).
 enum AKMExport {
     static let firstDataRow = 15
-    static let lastTemplateRow = 63      // 49 vorformatierte Zeilen; mehr werden unten angehängt
+    static let lastTemplateRow = 296     // ORF-Eingabeformular 2025: 282 vorformatierte Zeilen; mehr werden angehängt
     static let sheetName = "Musikaufstellung"
 
     static func templateURL() -> URL? {
@@ -47,12 +48,10 @@ enum AKMExport {
             if r > lastTemplateRow { try x.cloneRow(from: lastTemplateRow, to: r) }
             progress(2 + i, total, "Zeile \(i + 1) von \(works.count): \(w.titel)")
             let sec = w.seconds(rate: rate)
-            try x.setString("A\(r)", w.beitrag)
+            // Beitrag, Bearbeitung und Text bleiben leer – braucht der Sender von uns nicht
             try x.setString("G\(r)", w.titel)
             try x.setString("M\(r)", w.interpret)
             try x.setString("S\(r)", w.komponist)
-            try x.setString("Y\(r)", w.bearbeiter)
-            try x.setString("AE\(r)", w.autor)
             try x.setString("AK\(r)", w.verlag)
             try x.setString("AQ\(r)", w.musikvideo ? "x" : "")
             try x.setString("AR\(r)", w.live ? "x" : "")

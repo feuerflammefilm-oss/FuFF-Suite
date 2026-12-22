@@ -291,26 +291,18 @@ struct DetailView: View {
                                 field("Verlag / Label", w.verlag, w.wrappedValue.quellen["verlag"])
                             }
                             Text("Verlag nur, wenn er sich leicht finden lässt.").font(.caption).foregroundStyle(.secondary)
-                            DisclosureGroup("Weitere Angaben (selten nötig)") {
-                                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
-                                    field("Beitrag", w.beitrag, w.wrappedValue.quellen["beitrag"])
-                                    field("Bearbeiter", w.bearbeiter, w.wrappedValue.quellen["bearbeiter"])
-                                    field("Autor (Text)", w.autor, w.wrappedValue.quellen["autor"])
-                                    GridRow {
-                                        Text("")
-                                        HStack {
-                                            Toggle("Musikvideo", isOn: w.musikvideo)
-                                            Toggle("Live", isOn: w.live)
-                                        }
-                                    }
-                                }
-                                .padding(.top, 6)
+                            HStack(spacing: 16) {
+                                Toggle("Musikvideo (MV)", isOn: w.musikvideo)
+                                Toggle("Live (OT)", isOn: w.live)
                             }
                             .font(.callout)
                         }
                         .padding(6)
                     }
-                    if w.wrappedValue.bibliothek.isEmpty { researchBox(key: key) }
+                    if w.wrappedValue.bibliothek.isEmpty,
+                       model.searching.contains(key) || model.searchStatus[key] != nil || model.candidates[key]?.isEmpty == false {
+                        researchBox(key: key)
+                    }
                     linkBox(w.wrappedValue)
                     GroupBox("Clips in der EDL") {
                         VStack(alignment: .leading, spacing: 2) {
@@ -345,32 +337,14 @@ struct DetailView: View {
     /// Manuell nachschlagen: öffnet den Browser (kein automatisches Auslesen fremder Seiten).
     /// Gesendet wird nur der Suchtext, der unten angezeigt wird.
     private func linkBox(_ w: MusicWork) -> some View {
-        let q = LinkSearch.query(w)
         let web = LinkSearch.webQuery(w)
         return GroupBox("Im Browser nachschlagen") {
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Button { open(LinkSearch.google(web)) } label: {
-                        Label("Websuche starten: Komponist, Verlag, Label", systemImage: "safari")
-                    }
-                    .help("Google-Suche mit Album und Titel plus „Album Komponist Verlag Label“ – die KI-Übersicht von Google zeigt die Angaben meist gleich oben")
-                    Button("Discogs") { open(LinkSearch.discogs(q)) }
-                    Button("Amazon") { open(LinkSearch.amazon(q)) }
-                        .help("Amazon.de – in den Produktdetails stehen oft Label und Komponist")
+                Button { open(LinkSearch.google(web)) } label: {
+                    Label("Websuche", systemImage: "safari")
                 }
-                if !w.bibliothek.isEmpty {
-                    HStack {
-                        Button("UPM-Seite finden") { open(LinkSearch.google(LinkSearch.upmQuery(w))) }
-                            .help("Google-Suche nur auf universalproductionmusic.com (Titel + Track-ID)")
-                        Button("UPM-Website") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(w.trackID.isEmpty ? w.titel : w.trackID, forType: .string)
-                            open(URL(string: "https://www.universalproductionmusic.com/")!)
-                        }
-                        .help("Öffnet die UPM-Website und kopiert die Track-ID – dort ins Suchfeld einfügen (⌘V)")
-                    }
-                }
-                Text("Websuche sendet: „\(web)“ · Discogs/Amazon: „\(q)“. Die Seiten öffnen sich im Browser, Ergebnisse bitte selbst prüfen und eintragen. KI-Antworten können falsch sein (z. B. Notenvertrieb statt Musikverlag).")
+                .help("Google-Suche mit dem Titel plus „Interpret Komponist Verlag Label“")
+                Text("Sucht nach: „\(web)“. Ergebnisse bitte selbst prüfen und eintragen – KI-Antworten können falsch sein.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(4)
@@ -381,7 +355,7 @@ struct DetailView: View {
 
     @ViewBuilder
     private func researchBox(key: String) -> some View {
-        GroupBox("Recherche") {
+        GroupBox("Automatische Suche") {
             VStack(alignment: .leading, spacing: 8) {
                 if let cands = model.candidates[key], !cands.isEmpty {
                     Text("\(cands.count) mögliche Treffer – passende Aufnahme wählen:").font(.callout)
@@ -399,41 +373,15 @@ struct DetailView: View {
                         .buttonStyle(.bordered)
                     }
                 }
-                HStack(spacing: 8) {
-                    Button(model.candidates[key]?.isEmpty == false ? "Erneut suchen" : "Infos zu diesem Werk online abrufen (MusicBrainz)") {
-                        model.researchOne(key)
-                    }
-                    .disabled(model.searching.contains(key))
-                    if model.searching.contains(key) {
-                        ProgressView().controlSize(.small)
-                    }
+                if model.searching.contains(key) {
+                    HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Suche läuft …").font(.callout) }
                 }
-                Text("Sendet nur: \(MusicBrainz.searchTerms(for: model.works.first { $0.key == key } ?? MusicWork(key: key)).joined(separator: " / "))")
-                    .font(.caption).foregroundStyle(.secondary)
                 if let msg = model.searchStatus[key] {
                     Text(msg)
                         .font(.callout)
                         .foregroundStyle(msg.hasPrefix("Fehler") ? Color.red : (msg.hasPrefix("Kein Treffer") ? Color.orange : Color.primary))
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                }
-                if !model.researchLog.isEmpty {
-                    DisclosureGroup("Abfrage-Protokoll (\(model.researchLog.count))") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(model.researchLog.suffix(12).reversed()) { l in
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text("\(l.zeit.formatted(date: .omitted, time: .standard)) · \(l.anfrage) → \(l.ergebnis)")
-                                        .font(.caption)
-                                    if !l.url.isEmpty {
-                                        Text(l.url).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                                            .textSelection(.enabled)
-                                    }
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .font(.caption)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(4)

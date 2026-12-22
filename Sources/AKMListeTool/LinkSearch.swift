@@ -10,12 +10,11 @@ enum LinkSearch {
         return [w.titel, w.interpret].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    /// Websuche: Beitrag/Album + Titel (+ Interpret, falls nicht schon im Titel) und feste Suchbegriffe.
+    /// Websuche: Titel (bei Bibliotheksmusik mit Bibliothek und Track-ID) plus die gesuchten Angaben.
     static func webQuery(_ w: MusicWork) -> String {
-        var parts = [w.beitrag, w.titel].filter { !$0.isEmpty }
-        if !w.interpret.isEmpty && !w.titel.localizedCaseInsensitiveContains(w.interpret) { parts.append(w.interpret) }
-        parts.append("Album Komponist Verlag Label")
-        return parts.joined(separator: " ")
+        let titel = w.titel.isEmpty ? MusicAnalysis.titleSuggestion(w.key) : w.titel
+        let parts = [titel, w.bibliothek, w.trackID].filter { !$0.isEmpty }
+        return (parts + ["Interpret Komponist Verlag Label"]).joined(separator: " ")
     }
 
     static func upmQuery(_ w: MusicWork) -> String {

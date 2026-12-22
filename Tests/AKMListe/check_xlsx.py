@@ -9,8 +9,8 @@ def check(path, mode):
     def eq(ref, want):
         got = ws[ref].value
         if got != want: fails.append(f"{ref}: erwartet {want!r}, ist {got!r}")
-    eq("A1", "Musikaufstellung für ORF-Fernsehproduktionen")      # Vorlage intakt
-    eq("A14", "Beitrag"); eq("AS14", "Min."); eq("AU14", "Sek.")
+    eq("A1", "Musikaufstellung für ORF-Produktionen")              # Vorlage 2025 intakt
+    eq("A14", "Beitrag"); eq("G14", "Musiktitel"); eq("AR14", "OT"); eq("AS14", "Min."); eq("AU14", "Sek.")
     eq("H3", "00/TEST/001"); eq("H4", "Testfilm (synthetisch)"); eq("H7", "Regie Test")
     eq("K11", "Bearbeiter Test"); eq("K12", "Testfirma"); eq("AH12", "0000/000000")
     eq("AR10", "ORF 2"); eq("AD3", "x")
@@ -21,11 +21,11 @@ def check(path, mode):
     elif mode == "bibliothek":
         eq("G15", "SIGNATION FA FINAL"); eq("S15", None)                    # unbekannt -> leer, nicht geraten
         eq("G16", "Got That Swing (Instrumental)"); eq("S16", "Berger")
-        eq("A16", "UPM ARX57"); eq("AK16", "Universal Production Music"); eq("AU16", 20)
+        eq("A16", None); eq("AK16", "Universal Production Music"); eq("AU16", 20)
         eq("G17", "Tippy Toes (Instrumental)")                              # .COPY.01 entfernt
         eq("G18", "NILS FRAHM - AMBRE")
         eq("G19", "Smokin The Swing (Instrumental)"); eq("S19", "Bragg, Buster, Cottam, Prince, Walker")
-        eq("A19", "UPM BR729")
+        eq("A19", None)                                                  # Beitrag bleibt leer
         eq("G20", "DUSTIN O'HALLORAN - WE MOVE LIGHTLY")
         eq("G21", "Got The Goods (Instrumental)"); eq("S21", "Hutchings")   # RFA FX3 ausgeschlossen
         eq("G22", None)
@@ -38,7 +38,7 @@ def check(path, mode):
     else:
         eq("G15", "Testwerk 01"); eq("AU15", 15)      # 10 s + 5 s zusammengerechnet
         eq("G16", "Testwerk 02"); eq("AU16", 10)      # Stereo nicht doppelt
-        eq("G69", "Testwerk 55"); eq("AU69", 10)      # Zeile 69 > 63: angehängt
+        eq("G69", "Testwerk 55"); eq("AU69", 10)      # Vorlage hat Zeilen bis 296
         merged = {str(m) for m in ws.merged_cells.ranges}
         for r in ("G69:L69", "A69:F69", "AK69:AP69"):
             if r not in merged: fails.append(f"Zellverbund {r} fehlt in angehängter Zeile")
