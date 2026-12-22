@@ -70,8 +70,11 @@ struct TranscriptLibrary: Sendable {
             .appendingPathComponent("Transcribe Anything/Transcripts", isDirectory: true)
     }
 
-    static func load() -> TranscriptLibrary {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    /// - projekt: Transkript-Ordner des Projekts (Transkripte gehören zum Projekt); dazu die älteren ohne Projekt
+    static func load(projekt: URL? = nil) -> TranscriptLibrary {
+        let fm = FileManager.default
+        let files = ((projekt.flatMap { try? fm.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) }) ?? [])
+            + ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
         let decoder = JSONDecoder()
         let list = files.filter { $0.pathExtension == "json" }
             .compactMap { try? decoder.decode(LinkedTranscript.self, from: Data(contentsOf: $0)) }

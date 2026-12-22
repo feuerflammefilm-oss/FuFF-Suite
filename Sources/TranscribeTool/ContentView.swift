@@ -125,8 +125,10 @@ struct SidebarView: View {
                             HStack(spacing: 4) {
                                 Text(t.title).lineLimit(1)
                                 if store.gehoertZumProjekt(t) {
-                                    Image(systemName: "folder.fill").font(.caption2).foregroundStyle(.secondary)
-                                        .help("Gehört zum Projekt – Änderungen gehen automatisch dorthin")
+                                    Text("Film").font(.caption2.weight(.semibold))
+                                        .padding(.horizontal, 5).padding(.vertical, 1)
+                                        .background(Color.secondary.opacity(0.18), in: Capsule())
+                                        .help("Film-Transkript des Projekts – die Listen nutzen dieses Transkript")
                                 }
                             }
                             Text("\(t.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(TimeFormat.clock(t.duration))")
@@ -140,13 +142,31 @@ struct SidebarView: View {
                             }
                             .disabled(!FileManager.default.fileExists(atPath: t.sourcePath))
                             if store.projekt != nil && !store.gehoertZumProjekt(t) {
-                                Button("Ins Projekt übernehmen") { store.insProjektUebernehmen(t.id) }
+                                Button("Als Film-Transkript verwenden") { store.insProjektUebernehmen(t.id) }
                             }
                             Button("Originaldatei im Finder zeigen") {
                                 NSWorkspace.shared.activateFileViewerSelecting([t.sourceURL])
                             }
                             Divider()
                             Button("Löschen", role: .destructive) { store.delete(t.id) }
+                        }
+                    }
+                }
+                if !store.aeltere.isEmpty {
+                    Section {
+                        DisclosureGroup("Ältere Transkripte ohne Projekt (\(store.aeltere.count))") {
+                            ForEach(store.aeltere) { t in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t.title).lineLimit(1).foregroundStyle(.secondary)
+                                    Text(t.createdAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.tertiary)
+                                }
+                                .contextMenu {
+                                    Button("In dieses Projekt holen") { store.insProjektHolen(t.id) }
+                                    Divider()
+                                    Button("Löschen", role: .destructive) { store.aelteresLoeschen(t.id) }
+                                }
+                                .help("Rechtsklick: in dieses Projekt holen")
+                            }
                         }
                     }
                 }

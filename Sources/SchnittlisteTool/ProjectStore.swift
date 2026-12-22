@@ -22,6 +22,8 @@ final class ProjectStore: ObservableObject {
     var exportZiel: (() -> URL)?
     /// Bitte an die Ansicht, das Beschreibungsfeld zu fokussieren (zählt hoch)
     @Published var fokusAnfrage = 0
+    /// Bitte an die Ansicht, das Beschreibungsfeld zu verlassen (zählt hoch)
+    @Published var fokusEnde = 0
     @Published var dirty = false
     @Published var selection = Set<UUID>()
     /// Zeile, die gerade im Eingabefeld unter dem Film beschrieben wird
@@ -171,7 +173,9 @@ final class ProjectStore: ObservableObject {
     /// Schnitt an der aktuellen Position: die laufende Zeile endet hier, eine neue beginnt.
     func cutHere() {
         project.startLoggingIfEmpty()
-        let frame = project.snap(playheadFrame)
+        // genau an der Filmstelle – nur ein EDL-Schnitt höchstens 2 Bilder daneben zieht den Schnitt an
+        let hier = playheadFrame
+        let frame = schnittFrames.min(by: { abs($0 - hier) < abs($1 - hier) }).flatMap { abs($0 - hier) <= 2 ? $0 : nil } ?? hier
         guard let id = project.cut(at: frame) else { NSSound.beep(); return }
         activeRowID = id
         select([id])
@@ -324,13 +328,19 @@ final class ProjectStore: ObservableObject {
 
     /// Enter beim Mitschreiben: Zeile hier beenden – und gibt es EDL-Schnitte, zuerst zum nächsten Schnitt springen.
     /// So geht es Schnitt für Schnitt: beschreiben, Enter, beschreiben, Enter …
-    func schnittUndWeiter() {
-        if !schnittFrames.isEmpty, project.filmPath != nil,
-           schnittFrames.contains(where: { $0 > playheadFrame }) {
-            springeZuSchnitt(vorwaerts: true)
-        }
+    /// Enter (nicht beim Tippen): Schnitt genau hier – und gleich die Beschreibung der neuen Zeile tippen.
+    func schneidenUndBeschreiben() {
         cutHere()
         fokusAnfrage += 1
+    }
+
+    /// Enter nach dem Tippen der Beschreibung: fertig – Film springt zum nächsten EDL-Schnitt.
+    /// Dort schneidet das nächste Enter. Ohne EDL bleibt der Film, wo er ist.
+    func beschreibungFertig() {
+        fokusEnde += 1
+        if project.filmPath != nil, schnittFrames.contains(where: { $0 > playheadFrame }) {
+            springeZuSchnitt(vorwaerts: true)
+        }
     }
 
     /// Zeilen aus der EDL der aktuellen Fassung bilden (Bildspuren laut Spurbelegung vorbelegt; bestätigen im Dialog)
@@ -370,7 +380,7 @@ final class ProjectStore: ObservableObject {
                 guard pfeilHoch || pfeilSeite else { return event }
             } else if event.keyCode == 36 || event.keyCode == 76 {
                 // Enter ohne Textfeld: Schnitt hier (bzw. zum nächsten EDL-Schnitt) und gleich weiterschreiben
-                self.schnittUndWeiter()
+                self.schneidenUndBeschreiben()
                 return nil
             }
             let bild = self.playheadFrame - self.project.filmStart
@@ -429,7 +439,7 @@ final class ProjectStore: ObservableObject {
                     if project.sources.isEmpty { project.recordStart = project.filmStart }
                 }
                 project.startLoggingIfEmpty()
-                transcripts = TranscriptLibrary.load()
+                reloadTranscripts()
                 followPlayhead()
             } catch {
                 self.error = "Der Film konnte nicht geladen werden: \(error.localizedDescription)"
@@ -628,5 +638,7 @@ final class ProjectStore: ObservableObject {
         }
     }
 
-    func reloadTranscripts() { transcripts = TranscriptLibrary.load() }
+    /// Transkript-Ordner des Projekts (nil = ohne Projekt)
+    var transkriptOrdner: URL?
+    func reloadTranscripts() { transcripts = TranscriptLibrary.load(projekt: transkriptOrdner) }
 }

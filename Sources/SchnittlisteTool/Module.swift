@@ -34,10 +34,8 @@ private struct NewItemCommands: View {
     @ObservedObject var store: ProjectStore
 
     var body: some View {
-        Button("Neue Schnittliste") { store.newProject() }
-            .keyboardShortcut("n")
-        Button("Öffnen …") { store.open() }
-            .keyboardShortcut("o")
+        Button("Liste leeren und neu beginnen") { store.newProject() }
+        Button("Andere Schnittliste öffnen …") { store.open() }
         Divider()
         Button("Film laden …") { store.chooseFilm() }
             .keyboardShortcut("l")

@@ -41,11 +41,9 @@ private struct NewItemCommands: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        Button("Neu") { ContentView.newList(model) }
-            .keyboardShortcut("n", modifiers: .command)
-        Button("Öffnen …") { ContentView.openPanel(model) }
-            .keyboardShortcut("o", modifiers: .command)
-    }
+        Button("Liste leeren und neu beginnen") { ContentView.newList(model) }
+                    Button("Andere Liste öffnen …") { ContentView.openPanel(model) }
+                }
 }
 
 private struct SaveItemCommands: View {

@@ -17,11 +17,11 @@ struct StartView: View {
             }
 
             HStack(spacing: 16) {
-                StartKnopf(titel: "Neues Projekt …", symbol: "plus.rectangle.on.folder", taste: "⇧⌘N") {
+                StartKnopf(titel: "Neues Projekt …", symbol: "plus.rectangle.on.folder", taste: "⌘N") {
                     projekte.neuesProjektWaehlen()
                     if projekte.ordner != nil { suite.active = .projekt }
                 }
-                StartKnopf(titel: "Projekt öffnen …", symbol: "folder", taste: "⇧⌘O") {
+                StartKnopf(titel: "Projekt öffnen …", symbol: "folder", taste: "⌘O") {
                     projekte.projektOeffnenWaehlen()
                     if projekte.ordner != nil { suite.active = .projekt }
                 }

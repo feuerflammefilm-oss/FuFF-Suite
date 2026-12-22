@@ -50,16 +50,46 @@ final class Store: ObservableObject {
     /// Transkript, für das gerade das Fenster "Zurücksetzen" offen ist
     @Published var resetID: UUID?
     /// Das geöffnete Projekt der Suite (nil = FuFF Transcribe arbeitet für sich)
-    @Published var projekt: TranskriptProjekt? { didSet { filmTranskriptZuordnen() } }
+    @Published var projekt: TranskriptProjekt? {
+        didSet {
+            if oldValue?.pfad != projekt?.pfad { projektGewechselt() }
+            filmTranskriptZuordnen()
+        }
+    }
+    /// Ältere Transkripte ohne Projekt (aus der Zeit vor den Projekten) – nur sichtbar, solange ein Projekt offen ist
+    @Published private(set) var aeltere: [Transcript] = []
 
-    /// Gibt es schon ein Transkript genau des Projektfilms, gehört es ohne weiteres Zutun zum Projekt
-    /// (das neueste, falls mehrere) – sofern dem Projekt noch keines zugeordnet ist.
+    /// Transkripte gehören zum Projekt: sie liegen im Projektordner unter Transkript/. Ein neues Projekt
+    /// beginnt mit einer leeren Liste. Ältere Transkripte, die schon als Film-Transkript diesem Projekt
+    /// zugeordnet waren, ziehen einmalig mit in den Projektordner.
+    private func projektGewechselt() {
+        if let p = projekt {
+            let fm = FileManager.default
+            for t in Self.lies(Self.globalerOrdner) where t.projekt.map({ Self.gleich($0, p.pfad) }) == true {
+                try? fm.moveItem(at: Self.globalerOrdner.appendingPathComponent("\(t.id.uuidString).json"),
+                                 to: folder.appendingPathComponent("\(t.id.uuidString).json"))
+            }
+        }
+        load()
+        if let id = selectedID, transcript(id) == nil, !jobs.contains(where: { $0.id == id }) { selectedID = nil }
+    }
+
+    /// Gibt es schon ein Transkript genau des Projektfilms, wird es das Film-Transkript des Projekts
+    /// (das neueste, falls mehrere) – sofern das Projekt noch keines hat. Ein älteres zieht dabei ins Projekt.
     private func filmTranskriptZuordnen() {
         guard let p = projekt, let film = p.film, !transcripts.contains(where: { gehoertZumProjekt($0) }) else { return }
         let pfad = film.standardizedFileURL.path
-        if let t = transcripts.first(where: { URL(fileURLWithPath: $0.sourcePath).standardizedFileURL.path == pfad }) {
+        let istFilm = { (t: Transcript) in URL(fileURLWithPath: t.sourcePath).standardizedFileURL.path == pfad }
+        if let t = transcripts.first(where: istFilm) {
+            insProjektUebernehmen(t.id)
+        } else if let t = aeltere.first(where: istFilm) {
+            insProjektHolen(t.id)
             insProjektUebernehmen(t.id)
         }
+    }
+
+    static func gleich(_ a: String, _ b: String) -> Bool {
+        URL(fileURLWithPath: a).standardizedFileURL == URL(fileURLWithPath: b).standardizedFileURL
     }
 
     /// Die Einstellungen werden in der Seitenleiste per @AppStorage gesetzt.
@@ -82,9 +112,18 @@ final class Store: ObservableObject {
         "mov", "mp4", "m4v", "mkv", "avi", "mxf", "webm", "mts", "m2ts", "mpg", "mpeg", "3gp",
     ]
 
-    private var folder: URL {
+    /// Ablage ohne Projekt (wie bisher bei FuFF Transcribe)
+    static var globalerOrdner: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("Transcribe Anything/Transcripts", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// Ablage der Transkripte: im Projektordner unter Transkript/, ohne Projekt die bisherige Ablage
+    private var folder: URL {
+        guard let p = projekt else { return Self.globalerOrdner }
+        let dir = URL(fileURLWithPath: p.pfad).appendingPathComponent("Transkript", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -93,14 +132,37 @@ final class Store: ObservableObject {
 
     // MARK: - Speichern / Laden
 
-    private func load() {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    static func lies(_ ordner: URL) -> [Transcript] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: nil)) ?? []
         let decoder = JSONDecoder()
-        transcripts = files
+        return files
             .filter { $0.pathExtension == "json" }
             .compactMap { try? decoder.decode(Transcript.self, from: Data(contentsOf: $0)) }
-            .map { t -> Transcript in var t = t; t.splitAtPauses(); return t }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private func load() {
+        transcripts = Self.lies(folder).map { t -> Transcript in var t = t; t.splitAtPauses(); return t }
+        aeltere = projekt == nil ? [] : Self.lies(Self.globalerOrdner)
+    }
+
+    /// Ein älteres Transkript (ohne Projekt) in den Ordner des geöffneten Projekts holen
+    func insProjektHolen(_ id: UUID) {
+        guard projekt != nil, let t = aeltere.first(where: { $0.id == id }) else { return }
+        let von = Self.globalerOrdner.appendingPathComponent("\(id.uuidString).json")
+        let nach = folder.appendingPathComponent("\(id.uuidString).json")
+        try? FileManager.default.moveItem(at: von, to: nach)
+        aeltere.removeAll { $0.id == id }
+        var neu = t
+        neu.splitAtPauses()
+        transcripts.insert(neu, at: 0)
+        selectedID = id
+    }
+
+    /// Ein älteres Transkript endgültig in den Papierkorb
+    func aelteresLoeschen(_ id: UUID) {
+        try? FileManager.default.trashItem(at: Self.globalerOrdner.appendingPathComponent("\(id.uuidString).json"), resultingItemURL: nil)
+        aeltere.removeAll { $0.id == id }
     }
 
     private func write(_ t: Transcript) {
@@ -128,10 +190,10 @@ final class Store: ObservableObject {
 
     // MARK: - Projekt der Suite
 
-    /// Gehört das Transkript zum geöffneten Projekt?
+    /// Ist das Transkript das Film-Transkript des geöffneten Projekts?
     func gehoertZumProjekt(_ t: Transcript) -> Bool {
         guard let p = projekt, let tp = t.projekt else { return false }
-        return URL(fileURLWithPath: tp).standardizedFileURL == URL(fileURLWithPath: p.pfad).standardizedFileURL
+        return Self.gleich(tp, p.pfad)
     }
 
     /// Als CSV (Start; Ende; Sprecher; Text) in den Projektordner schreiben – bei jeder Änderung neu.
@@ -141,8 +203,14 @@ final class Store: ObservableObject {
     }
 
     /// Ein vorhandenes Transkript dem geöffneten Projekt zuordnen (ersetzt dort das bisherige Transkript).
+    /// Dieses Transkript ist das Film-Transkript des Projekts (genau eines): die Listen nutzen es.
     func insProjektUebernehmen(_ id: UUID) {
         guard let p = projekt, var t = transcript(id) else { return }
+        // bisheriges Film-Transkript ist ab jetzt nur noch Material zum Sichten
+        for i in transcripts.indices where transcripts[i].id != id && gehoertZumProjekt(transcripts[i]) {
+            transcripts[i].projekt = nil
+            write(transcripts[i])
+        }
         t.projekt = p.pfad
         if let i = transcripts.firstIndex(where: { $0.id == id }) { transcripts[i] = t }
         write(t)

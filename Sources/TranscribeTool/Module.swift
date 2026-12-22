@@ -43,8 +43,8 @@ public final class TranscribeModule: ObservableObject {
     /// Einträge für das Ablage-Menü
     public var fileCommands: some View {
         Group {
-            Button("Dateien öffnen …") { openFiles(store: self.store) }
-                .keyboardShortcut("o")
+            Button("Dateien hinzufügen …") { openFiles(store: self.store) }
+                .keyboardShortcut("i")
             Button("Teile einer Aufnahme als ein Transkript …") { openParts(store: self.store) }
                 .keyboardShortcut("o", modifiers: [.command, .option])
         }

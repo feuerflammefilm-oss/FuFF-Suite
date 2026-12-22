@@ -157,6 +157,13 @@ Regeln:
   `Export` werden sofort angelegt, `Listen` bei Bedarf.
 - **EDL hinzufügen:** wird nach `EDL/<Fassungsname>/` **kopiert** (Original bleibt unberührt).
 - **Transkript hinzufügen:** wird nach `Transkript/` kopiert; ersetzt ein vorhandenes.
+- **Transkripte gehören zum Projekt:** alles, was im Projekt transkribiert wird (Film, Interviews, Rohmaterial),
+  liegt als JSON in `Transkript/`. Ein neues Projekt beginnt mit leerer Liste. Genau eines ist das
+  **Film-Transkript** (Kennzeichen „Film“); nur dessen CSV nutzen die Listen. Ältere Transkripte ohne Projekt
+  (globale Ablage `~/Library/Application Support/Transcribe Anything/Transcripts`) stehen eingeklappt unter
+  „Ältere Transkripte ohne Projekt“ und lassen sich ins Projekt holen oder löschen.
+- **Sprecher:** zur Auswahl stehen nur Protagonist/innen. Neu benannte Sprecher des Film-Transkripts kommen beim
+  Werkzeugwechsel als Protagonist/innen in die Personenliste (ohne „Sprecher N“, OFF, „ohne Insert“).
 - **Film:** nur der absolute Pfad wird gespeichert. Ist er beim Öffnen nicht erreichbar: orangener Hinweis
   „Film nicht gefunden – Festplatte angeschlossen? Sonst neu verknüpfen.“ mit Knopf „Neu verknüpfen …“.
 - **Öffnen:** Ordner wählen (auch `projekt.json` darin). Hat `projekt.json` ein höheres `format` als die App kennt:
@@ -334,7 +341,7 @@ JSON mit den Feldern aus 6.2 (für den Austausch mit älteren FuFF-Werkzeugen). 
 
 ### 8.1 Startbildschirm (ohne geöffnetes Projekt)
 - Mitte: Logo „FuFF Suite“ mit gelbem Strich (#F5B800), darunter drei große Knöpfe:
-  **Neues Projekt** (⇧⌘N), **Projekt öffnen …** (⇧⌘O), und die Liste **Zuletzt verwendet** (Name, Ort, Datum).
+  **Neues Projekt** (⌘N), **Projekt öffnen …** (⌘O), und die Liste **Zuletzt verwendet** (Name, Ort, Datum).
 - Ein Projektordner, der auf das Fenster gezogen wird, öffnet sich.
 - Ohne Projekt gibt es **keine** Listen. (Die Werkzeugleiste ist ausgeblendet.)
 
@@ -361,7 +368,7 @@ JSON mit den Feldern aus 6.2 (für den Austausch mit älteren FuFF-Werkzeugen). 
 - Das zuletzt gewählte Werkzeug wird gemerkt.
 
 ### 8.3 Menüs
-- **Ablage:** Neues Projekt (⇧⌘N), Projekt öffnen … (⇧⌘O), Zuletzt verwendet ▸, Projekt schließen (⇧⌘W),
+- **Ablage:** Neues Projekt (⌘N), Projekt öffnen … (⌘O), Zuletzt verwendet ▸, Projekt schließen (⇧⌘W),
   Trennlinie, dann die Einträge des aktiven Werkzeugs (z. B. „Film laden …“), **Exportieren …** (⌘E, Kapitel 15).
 - **Werkzeug-Menüs** erscheinen nur für das aktive Werkzeug (z. B. „Wiedergabe“ und „Zeilen“ bei der Schnittliste).
 - **Darstellung:** die Werkzeuge mit ⌃⌘1–6.
@@ -547,8 +554,12 @@ Film, EDLs der aktuellen Fassung, Bildrate, Kopfdaten, Spurbelegung, Transkript 
 - Archiv- und Stock-Zeilen sind farbig markiert (Quellenfarbe als Punkt und blasser Zeilenhintergrund).
 
 ### 12.6 Bedienung beim Mitschreiben
-- **⏎** im Beschreibungsfeld (oder ⌘⏎): „Schnitt hier“ – beendet die aktuelle Zeile an der Filmposition (auf einen
-  EDL-Schnitt in ±12 Frames einrasten), neue Zeile beginnt.
+- **⏎ außerhalb des Feldes:** Schnitt **genau an der Filmposition** (nur ein EDL-Schnitt höchstens 2 Bilder daneben
+  zieht an). Die neue Zeile beginnt, das Beschreibungsfeld hat sofort den Cursor.
+- **⏎ im Beschreibungsfeld:** Beschreibung fertig – der Film springt zum nächsten EDL-Schnitt (ohne EDL bleibt er
+  stehen). Dort schneidet das nächste ⏎. Ablauf: ⏎ Schnitt, tippen, ⏎ weiter, ⏎ Schnitt …
+- **Lückenlos:** Out einer Zeile = In der nächsten. Die letzte Zeile zeigt als Out „offen“; im Export endet sie mit
+  dem Film.
 - **⇥** übernimmt den Vorschlag. **⌘D** wie vorige Zeile. **⌃O** / Knopf „OT“: fügt „OT Name“ ein, Name = wer im
   Transkript an der Filmposition spricht (±1 s); generische Sprecher ergeben nur „OT “.
 - ⌃←/⌃→ letzten Schnitt 1 Bild früher/später, ⌃⇧←/⌃⇧→ 1 Sekunde.

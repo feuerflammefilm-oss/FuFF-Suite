@@ -1,7 +1,7 @@
 # FuFF Suite
 
 Alle FuFF-Werkzeuge für Filmproduktion in **einer** Mac-App. Man arbeitet in einem **Projekt** (ein Film):
-Beim Start „Neues Projekt“ (⇧⌘N) oder „Projekt öffnen“ (⇧⌘O). Projektdaten und Personen werden einmal erfasst.
+Beim Start „Neues Projekt“ (⌘N) oder „Projekt öffnen“ (⌘O). Projektdaten und Personen werden einmal erfasst.
 Links in der Werkzeugleiste wählt man das Werkzeug (oder mit ⌃⌘1 … ⌃⌘7), die Menüs passen sich an.
 Wohin die Reise geht: [KONZEPT.md](KONZEPT.md).
 

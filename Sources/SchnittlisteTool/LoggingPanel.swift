@@ -127,13 +127,13 @@ struct LoggingPanel: View {
                 Spacer()
                 Button("OT") { store.insertOT(); focused = true }
                     .help("„OT Name“ einsetzen – Name aus dem Transkript (⌃O)")
-                Button("Schnitt ⏎") { store.schnittUndWeiter(); focused = true }
+                Button("Schnitt ⏎") { store.schneidenUndBeschreiben(); focused = true }
                     .keyboardShortcut(.return, modifiers: .command)
                     .help("Zeile hier beenden, neue beginnt (⏎ im Textfeld oder ⌘⏎)")
             }
             Text(store.tastenModus == .analog
-                 ? "⏎ Schnitt · ⇥ Vorschlag · ⌥␣ Start/Stopp · ↑ 5 s vor · ↓ 5 s zurück (auch beim Tippen) · ←/→ ±1 s · A/S Schnitt zurück/vor · Esc beendet das Tippen · ⌘D wie vorige"
-                 : "⏎ Schnitt · ⇥ Vorschlag · J K L (mehrmals = schneller: 1×, 2×, 10×) · ←/→ 1 Bild · ↑ nächster, ↓ voriger Schnitt · Esc beendet das Tippen · ⌘D wie vorige")
+                 ? "⏎ Schnitt hier und Beschreibung tippen · ⏎ weiter zum nächsten Schnitt · ⇥ Vorschlag · ⌥␣ Start/Stopp · ↑ 5 s vor · ↓ 5 s zurück (auch beim Tippen) · ←/→ ±1 s · A/S Schnitt zurück/vor · Esc beendet das Tippen · ⌘D wie vorige"
+                 : "⏎ Schnitt hier, Beschreibung tippen, ⏎ weiter zum nächsten Schnitt · J K L (mehrmals = schneller: 1×, 2×, 10×) · ←/→ 1 Bild · ↑ nächster, ↓ voriger Schnitt · Esc beendet das Tippen · ⌘D wie vorige")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
@@ -143,6 +143,7 @@ struct LoggingPanel: View {
         }
         .onAppear { store.followPlayhead() }
         .onChange(of: store.fokusAnfrage) { focused = true }
+        .onChange(of: store.fokusEnde) { focused = false }
     }
 }
 
@@ -164,8 +165,8 @@ struct DescriptionField: View {
                 .font(.title3)
                 .focused(focused)
                 .onSubmit {
-                    store.schnittUndWeiter()
-                    focused.wrappedValue = true
+                    store.beschreibungFertig()
+                    focused.wrappedValue = false
                 }
                 .onKeyPress(.tab) {
                     guard let first = suggestions.first else { return .ignored }

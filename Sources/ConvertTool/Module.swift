@@ -16,6 +16,6 @@ public final class ConvertModule: ObservableObject {
     /// Einträge für das Ablage-Menü
     public var fileCommands: some View {
         Button("Dateien hinzufügen …") { ContentView.openFiles(model: self.model) }
-            .keyboardShortcut("o")
+            .keyboardShortcut("i")
     }
 }

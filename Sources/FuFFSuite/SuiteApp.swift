@@ -100,9 +100,9 @@ struct SuiteApp: App {
 
     @ViewBuilder private var projektCommands: some View {
         Button("Neues Projekt …") { projekte.neuesProjektWaehlen(); suite.active = .projekt }
-            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .keyboardShortcut("n")
         Button("Projekt öffnen …") { projekte.projektOeffnenWaehlen(); suite.active = .projekt }
-            .keyboardShortcut("o", modifiers: [.command, .shift])
+            .keyboardShortcut("o")
         Button("Projekt schließen") { projekte.schliessen() }
             .disabled(projekte.ordner == nil)
     }
