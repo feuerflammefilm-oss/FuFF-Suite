@@ -35,6 +35,7 @@ struct SuiteView: View {
     private func sichereListen() {
         // Wer in der Insertliste neu angelegt wurde, steht danach auch in der Personenliste des Projekts
         projekte.protagonistenUebernehmen(suite.insertliste.neuePersonen())
+        projekte.protagonistenAusTranskript()
         suite.schnittliste.sichern()
         suite.insertliste.sichern()
         suite.akm.sichern()
@@ -49,9 +50,8 @@ struct SuiteView: View {
             return
         }
         let d = o.daten
-        // Protagonist/innen zuerst – sie sprechen im Film am häufigsten
-        let personen = (d.personen.filter { $0.rolle == .protagonist } + d.personen.filter { $0.rolle == .team })
-            .map(\.name).filter { !$0.isEmpty }
+        // Zur Auswahl für die Sprecher nur Protagonist/innen – das Team spricht nicht im Bild
+        let personen = d.personen.filter { $0.rolle == .protagonist }.map(\.name).filter { !$0.isEmpty }
         let store = projekte
         suite.transcribe.verbinde(TranskriptProjekt(
             pfad: o.url.path, titel: d.titel, film: d.film, personen: personen,

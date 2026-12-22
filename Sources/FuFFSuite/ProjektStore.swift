@@ -135,6 +135,39 @@ final class ProjektStore: ObservableObject {
         do { try ordner?.transkriptSchreiben(daten, dateiname: dateiname) } catch { meldung = error.localizedDescription }
     }
 
+    /// Wer im Film-Transkript einen Namen bekommen hat, steht danach auch in der Personenliste (als Protagonist/in).
+    /// Wird beim Wechsel des Werkzeugs aufgerufen – nicht bei jedem Tastendruck, sonst käme „Anna H“ in die Liste.
+    func protagonistenAusTranskript() {
+        guard let o = ordner, let rel = o.projekt.transkriptDatei,
+              let daten = try? Data(contentsOf: o.absolut(rel)) else { return }
+        protagonistenUebernehmen(Self.sprecherNamen(daten))
+    }
+
+    /// Benannte Sprecher aus der Transkript-CSV (Start;Ende;Sprecher;Text): „Name, Funktion“ wird geteilt.
+    /// Ohne „Sprecher 3“ u. ä., ohne OFF-Stimme, ohne „ohne Insert“ und ohne Namen, die im Team stehen.
+    static func sprecherNamen(_ daten: Data) -> [(name: String, funktion: String)] {
+        guard let text = String(data: daten, encoding: .utf8) else { return [] }
+        var gesehen = Set<String>()
+        var out: [(String, String)] = []
+        for zeile in text.components(separatedBy: .newlines).dropFirst() {
+            // drittes Feld; Felder sind in Anführungszeichen, "" steht für ein Anführungszeichen
+            let teile = zeile.components(separatedBy: ";")
+            guard teile.count >= 4 else { continue }
+            var label = teile[2].trimmingCharacters(in: .whitespaces)
+            if label.hasPrefix("\""), label.hasSuffix("\""), label.count >= 2 { label = String(label.dropFirst().dropLast()) }
+            label = label.replacingOccurrences(of: "\"\"", with: "\"").trimmingCharacters(in: .whitespaces)
+            let klein = label.lowercased()
+            guard !label.isEmpty,
+                  klein.range(of: #"^(sprecher|speaker|person|spk)\s*\d+$"#, options: .regularExpression) == nil,
+                  !["off", "off stimme", "off-stimme", "sprecher", "sprecherin", "ohne insert", "ohne namen"].contains(klein)
+            else { continue }
+            let teil = label.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard let name = teil.first, !name.isEmpty, gesehen.insert(name.lowercased()).inserted else { continue }
+            out.append((name, teil.count > 1 ? teil[1] : ""))
+        }
+        return out
+    }
+
     func edlsWaehlen() -> [URL] {
         let panel = NSOpenPanel()
         panel.title = "EDL wählen"
