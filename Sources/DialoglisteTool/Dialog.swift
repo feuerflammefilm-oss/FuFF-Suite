@@ -120,7 +120,7 @@ struct DialogInput {
     var speakerSettings: [String: SpeakerSetting] = [:]
     var overrides: [String: BlockOverride] = [:]
     var einblendungen: [Einblendung] = []
-    var maxGap: Double = 1          // nur mitten im Satz geteilte Absätze zusammenfügen
+    var maxGap: Double = 0          // 0 = jeder Transkript-Absatz bleibt ein eigener Block
 }
 
 enum DialogAnalysis {
@@ -370,7 +370,9 @@ enum DialogAnalysis {
                 let t = l.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 return !(t.hasSuffix(".") || t.hasSuffix("!") || t.hasSuffix("?") || t.hasSuffix("…")
                          || t.hasSuffix(".\"") || t.hasSuffix("“") || t.hasSuffix("\"")) } ?? false
-            if var last = blocks.last, last.speaker == u.speaker, last.art == art, u.start - last.end <= input.maxGap, continues,
+            // Jeder Absatz des Transkripts ist ein eigener Block – geteilt wird in der Transkription, auch mitten
+            // im Satz. Zusammengefügt wird nur ausdrücklich (maxGap > 0), nie von selbst.
+            if input.maxGap > 0, var last = blocks.last, last.speaker == u.speaker, last.art == art, u.start - last.end <= input.maxGap, continues,
                input.overrides["\(Int(u.start))|\(u.speaker)"] == nil {
                 last.text += " " + u.text
                 last.end = max(last.end, u.end)
