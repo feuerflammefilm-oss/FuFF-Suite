@@ -143,10 +143,26 @@ private struct ToolButton: View {
     }
 }
 
-/// Logo der Suite oben in der Werkzeugleiste (Filmrolle mit Flamme)
+/// Logo oben in der Werkzeugleiste: brennende Spule mit Sechskant-Muttern und „FuFF / TOOLS“
 private struct SuiteLogo: View {
+    private static let bild: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "SuiteLogo", withExtension: "png"),
+              let img = NSImage(contentsOf: url) else { return nil }
+        img.isTemplate = true   // passt sich hellem und dunklem Modus an
+        return img
+    }()
+
     var body: some View {
-        // Vorerst nur der Name – ein neues Logo wird noch entworfen
-        Text("FuFF Tools").font(.callout.weight(.semibold))
+        if let bild = Self.bild {
+            Image(nsImage: bild)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 80)
+                .foregroundStyle(.primary)
+                .accessibilityLabel("FuFF Tools")
+        } else {
+            Text("FuFF Tools").font(.callout.weight(.semibold))
+        }
     }
 }
