@@ -2,7 +2,7 @@ import FuFFCore
 import AppKit
 import SwiftUI
 
-/// FuFF Dialogliste als Werkzeug der FuFF Suite.
+/// FuFF Dialogliste als Werkzeug der FUF Tools.
 @MainActor
 public final class DialoglisteModule: ObservableObject {
     let model = AppModel()

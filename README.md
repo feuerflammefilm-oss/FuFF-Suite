@@ -1,4 +1,4 @@
-# FuFF Suite
+# FUF Tools
 
 Alle FuFF-Werkzeuge für Filmproduktion in **einer** Mac-App. Man arbeitet in einem **Projekt** (ein Film):
 Beim Start „Neues Projekt“ (⌘N) oder „Projekt öffnen“ (⌘O). Projektdaten und Personen werden einmal erfasst.
@@ -22,12 +22,12 @@ Transkribieren auf Intel-Macs geht, ist aber deutlich langsamer als auf Apple Si
 
 ## Installieren
 
-1. Unter **Releases → „latest“** `FuFF-Suite.zip` herunterladen.
-2. Entpacken und **FuFF Suite.app** in **Programme** ziehen.
+1. Unter **Releases → „latest“** `FUF-Tools.zip` herunterladen.
+2. Entpacken und **FUF Tools.app** in **Programme** ziehen.
 3. Erster Start: **Rechtsklick → Öffnen**, oder **Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“**.
 
 Transkripte, Sicherungen und gemerkte Daten liegen weiter an denselben Stellen wie bei den Einzel-Apps
-(`~/Library/Application Support/…`), die Suite findet sie also wieder.
+(`~/Library/Application Support/…`), FUF Tools findet sie also wieder.
 
 ## Aufbau
 
@@ -47,7 +47,7 @@ Tests/                Testdaten und Prüfskripte für die Selbsttests beim Bauen
 ```
 
 Jedes Werkzeug ist eine eigene Bibliothek mit einer kleinen `Module.swift`: Sie liefert die Ansicht und die
-Menüeinträge an die Suite.
+Menüeinträge an FUF Tools.
 
 ## Bauen
 
@@ -57,6 +57,6 @@ Jeder Push baut die App per GitHub Actions (`scripts/build_app.sh`) und prüft s
 Kommandozeile der fertigen App (für die Tests):
 
 ```
-"FuFF Suite.app/Contents/MacOS/FuFFSuite" akm --cli --edl film.edl --tracks A1,A2 --out akm.xlsx
-"FuFF Suite.app/Contents/MacOS/FuFFSuite" insertliste --cli --projekt liste.fuffinsert --out liste.docx
+"FUF Tools.app/Contents/MacOS/FuFFSuite" akm --cli --edl film.edl --tracks A1,A2 --out akm.xlsx
+"FUF Tools.app/Contents/MacOS/FuFFSuite" insertliste --cli --projekt liste.fuffinsert --out liste.docx
 ```

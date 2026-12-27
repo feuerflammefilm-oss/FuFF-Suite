@@ -23,7 +23,7 @@ public struct TranskriptProjekt {
     }
 }
 
-/// FuFF Transcribe als Werkzeug der FuFF Suite.
+/// FuFF Transcribe als Werkzeug der FUF Tools.
 @MainActor
 public final class TranscribeModule: ObservableObject {
     let store = Store()

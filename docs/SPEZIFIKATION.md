@@ -1,8 +1,8 @@
-# FuFF Suite for Directors – Spezifikation für die Umsetzung
+# FUF Tools for Directors – Spezifikation für die Umsetzung
 
 Stand: 18. Dezember 2026 · Version 1.0 der Spezifikation
 
-Dieses Dokument beschreibt vollständig, was die **FuFF Suite** ist, wie sie aussieht und wie sie sich verhält.
+Dieses Dokument beschreibt vollständig, was die **FUF Tools** ist, wie sie aussieht und wie sie sich verhält.
 Es ist so geschrieben, dass ein Entwickler oder eine KI die App **ohne Rückfragen** von Grund auf bauen kann.
 Wo eine Entscheidung offen ist, steht ausdrücklich „frei wählbar“. Alles andere ist verbindlich.
 
@@ -27,9 +27,9 @@ Wo eine Entscheidung offen ist, steht ausdrücklich „frei wählbar“. Alles a
 
 ## 1. Produkt in einem Absatz
 
-Die FuFF Suite ist eine **Mac-App für Dokumentarfilm-Produktionen im Fernsehen**. Man legt für jeden Film ein
+Die FUF Tools ist eine **Mac-App für Dokumentarfilm-Produktionen im Fernsehen**. Man legt für jeden Film ein
 **Projekt** an, verknüpft den fertigen Film, fügt die **EDL** aus dem Schnittprogramm hinzu und erstellt ein
-**Transkript**. Daraus erzeugt die Suite die Listen, die der Sender (ORF) bei der Abgabe verlangt:
+**Transkript**. Daraus erzeugt FUF Tools die Listen, die der Sender (ORF) bei der Abgabe verlangt:
 **Schnittliste** (Ausschnitt-Erfassung, Excel), **Insertliste** (Namenseinblendungen, Word), **AKM-Liste**
 (Musikaufstellung, Excel) und **Dialogliste** (Text- und Dialogliste, Word). Jede Information – ein Name, eine
 Funktion, ein Sendetitel – wird **genau einmal** eingegeben und erscheint automatisch überall, wo sie gebraucht wird.
@@ -81,8 +81,8 @@ Lieber eine Funktion weniger als eine, die man erklären muss. Jede Ansicht hat 
 | Excel und Word | selbst als Office-Open-XML geschrieben (ZIP über `/usr/bin/zip`), **keine** Fremdbibliothek nötig |
 | Übersetzen (Transkription) | Apple Translation, nur ab macOS 15, sonst Hinweis |
 | Zusammenfassen (Transkription) | Apple FoundationModels, nur ab macOS 26 mit Apple Intelligence, sonst Hinweis |
-| Bauen | Skript `scripts/build_app.sh` baut `FuFF Suite.app` (je Architektur einzeln bauen, dann `lipo`), Icon mit `iconutil`, ad-hoc signiert; GitHub Actions auf `macos-26-intel` |
-| Paket-Bezeichner | `at.fuff.suite`, App-Name „FuFF Suite“ |
+| Bauen | Skript `scripts/build_app.sh` baut `FUF Tools.app` (je Architektur einzeln bauen, dann `lipo`), Icon mit `iconutil`, ad-hoc signiert; GitHub Actions auf `macos-26-intel` |
+| Paket-Bezeichner | `at.fuff.suite`, App-Name „FUF Tools“ |
 
 ### 3.1 Aufbau des Codes (Bibliotheken)
 
@@ -167,7 +167,7 @@ Regeln:
 - **Film:** nur der absolute Pfad wird gespeichert. Ist er beim Öffnen nicht erreichbar: orangener Hinweis
   „Film nicht gefunden – Festplatte angeschlossen? Sonst neu verknüpfen.“ mit Knopf „Neu verknüpfen …“.
 - **Öffnen:** Ordner wählen (auch `projekt.json` darin). Hat `projekt.json` ein höheres `format` als die App kennt:
-  „Dieses Projekt wurde mit einer neueren FuFF Suite gespeichert. Bitte die App aktualisieren.“
+  „Dieses Projekt wurde mit einer neueren FUF Tools gespeichert. Bitte die App aktualisieren.“
 - **Zuletzt verwendet:** die letzten 8 Projekte, nur solche, die noch existieren.
 
 ---
@@ -340,7 +340,7 @@ JSON mit den Feldern aus 6.2 (für den Austausch mit älteren FuFF-Werkzeugen). 
 ## 8. Die App: Fenster, Start, Navigation
 
 ### 8.1 Startbildschirm (ohne geöffnetes Projekt)
-- Mitte: Logo „FuFF Suite“ mit gelbem Strich (#F5B800), darunter drei große Knöpfe:
+- Mitte: Logo „FUF Tools“ mit gelbem Strich (#F5B800), darunter drei große Knöpfe:
   **Neues Projekt** (⌘N), **Projekt öffnen …** (⌘O), und die Liste **Zuletzt verwendet** (Name, Ort, Datum).
 - Ein Projektordner, der auf das Fenster gezogen wird, öffnet sich.
 - Ohne Projekt gibt es **keine** Listen. (Die Werkzeugleiste ist ausgeblendet.)
@@ -348,7 +348,7 @@ JSON mit den Feldern aus 6.2 (für den Austausch mit älteren FuFF-Werkzeugen). 
 ### 8.2 Hauptfenster mit Projekt
 - Ein Fenster, Mindestgröße 1000 × 600, Standard 1400 × 820.
 - **Links: Werkzeugleiste**, 96 pt breit, Hintergrund `.bar`:
-  - oben: Logo (Filmrolle mit Flamme, einfarbig, passt sich Hell/Dunkel an), darunter „FuFF Suite“, gelber Strich,
+  - oben: Logo (Filmrolle mit Flamme, einfarbig, passt sich Hell/Dunkel an), darunter „FUF Tools“, gelber Strich,
     darunter der Projekttitel klein in Grau (zwei Zeilen max.).
   - darunter die Werkzeuge als Symbole (56 × 43 pt) mit Namen (Caption):
 
@@ -819,7 +819,7 @@ Rückgabewert 0 = in Ordnung. Die Tests in `Tests/` prüfen die erzeugten Dateie
 - Getrennte Tonspuren aus dem Film lesen.
 - Musikerkennung per ShazamKit (braucht Apple-Entwicklerkonto).
 - Stabliste und Abspann als Export (Daten werden aber schon gespeichert).
-- Team-Zugänge, Web, Dispo, Finanzen (das ist die spätere „FuFF Suite for Producers“).
+- Team-Zugänge, Web, Dispo, Finanzen (das ist die spätere „FUF Tools for Producers“).
 
 ---
 

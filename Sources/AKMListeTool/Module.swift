@@ -2,7 +2,7 @@ import FuFFCore
 import AppKit
 import SwiftUI
 
-/// FuFF AKM-Liste als Werkzeug der FuFF Suite.
+/// FuFF AKM-Liste als Werkzeug der FUF Tools.
 @MainActor
 public final class AKMListeModule: ObservableObject {
     let model = AppModel()

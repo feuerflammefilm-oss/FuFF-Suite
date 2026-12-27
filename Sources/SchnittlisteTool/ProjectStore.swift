@@ -354,7 +354,7 @@ final class ProjectStore: ObservableObject {
     }
 
     private var keyMonitor: Any?
-    /// In der FuFF Suite: false, solange ein anderes Werkzeug vorne ist.
+    /// In der FUF Tools: false, solange ein anderes Werkzeug vorne ist.
     var isActive = true
 
     /// Tasten ohne ⌘/⌥ im Film. Analog: ←/→ = 1 s, ↑ = 5 s vor, ↓ = 5 s zurück. JKL: J K L, ←/→ = 1 Bild,

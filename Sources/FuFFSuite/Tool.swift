@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Die Werkzeuge der FuFF Suite – in der Reihenfolge der Seitenleiste.
+/// Die Werkzeuge der FUF Tools – in der Reihenfolge der Seitenleiste.
 enum Tool: String, CaseIterable, Identifiable {
     case projekt, transcribe, convert, schnittliste, insertliste, akm, dialogliste
 

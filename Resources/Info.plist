@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>FuFF Suite</string>
+    <string>FUF Tools</string>
     <key>CFBundleDisplayName</key>
-    <string>FuFF Suite</string>
+    <string>FUF Tools</string>
     <key>CFBundleIdentifier</key>
     <string>at.fuff.suite</string>
     <key>CFBundleExecutable</key>

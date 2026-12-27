@@ -42,7 +42,7 @@ struct SuiteApp: App {
     @StateObject private var projekte = ProjektStore()
 
     var body: some Scene {
-        Window("FuFF Suite", id: "main") {
+        Window("FUF Tools", id: "main") {
             SuiteView()
                 .environmentObject(suite)
                 .environmentObject(projekte)

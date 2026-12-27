@@ -8,12 +8,12 @@ import TranscribeTool
 
 /// Einstieg: Kommandozeile für die Selbsttests beim Bauen, sonst die App.
 ///
-///     "FuFF Suite" akm --cli …            (wie früher AKMListe --cli …)
-///     "FuFF Suite" akm --suche "…"
-///     "FuFF Suite" insertliste --cli …    (wie früher Insertliste --cli …)
-///     "FuFF Suite" dialogliste --cli …    (wie früher Dialogliste --cli …)
-///     "FuFF Suite" projekt --selbsttest … (Projektmodell prüfen)
-///     "FuFF Suite" transkription --bildtimecode <film>  (Timecode im Bild lesen)
+///     "FUF Tools" akm --cli …            (wie früher AKMListe --cli …)
+///     "FUF Tools" akm --suche "…"
+///     "FUF Tools" insertliste --cli …    (wie früher Insertliste --cli …)
+///     "FUF Tools" dialogliste --cli …    (wie früher Dialogliste --cli …)
+///     "FUF Tools" projekt --selbsttest … (Projektmodell prüfen)
+///     "FUF Tools" transkription --bildtimecode <film>  (Timecode im Bild lesen)
 @main
 enum Entry {
     static func main() {

@@ -2,7 +2,7 @@ import FuFFCore
 import AppKit
 import SwiftUI
 
-/// FuFF Schnittliste als Werkzeug der FuFF Suite.
+/// FuFF Schnittliste als Werkzeug der FUF Tools.
 @MainActor
 public final class SchnittlisteModule: ObservableObject {
     let store = ProjectStore()

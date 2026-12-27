@@ -1,7 +1,7 @@
 // swift-tools-version:6.2
 import PackageDescription
 
-/// FuFF Suite: eine App mit allen FuFF-Werkzeugen.
+/// FUF Tools: eine App mit allen FuFF-Werkzeugen.
 /// Jedes Werkzeug ist eine eigene Bibliothek (Sources/<Name>Tool), die App (Sources/FuFFSuite) setzt sie zusammen.
 let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 

@@ -1,9 +1,9 @@
-# FuFF Suite for Directors – Konzept
+# FUF Tools for Directors – Konzept
 
 Stand: 8. Dezember 2026 · Grundlage für alle weiteren Programmieraufträge
 
-Dieses Repo (Zweig `main`) ist die **FuFF Suite for Directors**: die Mac-App für Gestaltung, Redaktion und Regie.
-Die **FuFF Suite for Producers** (Web, Team-Zugänge, Rollen, Dispo) ist ein eigenes, späteres Vorhaben; ihr Entwurf liegt im Zweig `producers`.
+Dieses Repo (Zweig `main`) ist die **FUF Tools for Directors**: die Mac-App für Gestaltung, Redaktion und Regie.
+Die **FUF Tools for Producers** (Web, Team-Zugänge, Rollen, Dispo) ist ein eigenes, späteres Vorhaben; ihr Entwurf liegt im Zweig `producers`.
 Beide sollen später dasselbe Projektdatenformat verstehen.
 
 **Leitregel (aus den Grundsätzen vom 2. Dezember):** Jede Information wird genau einmal erfasst. Listen sind daraus errechnete Ansichten.
@@ -15,22 +15,22 @@ Man arbeitet nicht mehr „in einem Werkzeug“, sondern **in einem Projekt** (e
 Alles, was mehrere Listen brauchen, wird **einmal** eingegeben.
 
 **Zielgruppe 1.0:** Gestaltung, Redaktion, Regie.
-**Später:** FuFF Suite for Producers, für Produktionsfirmen.
+**Später:** FUF Tools for Producers, für Produktionsfirmen.
 
-## Was in die Suite gehört – und was nicht
+## Was in FUF Tools gehört – und was nicht
 
 | Werkzeug | Entscheidung |
 |---|---|
-| Schnittliste | bleibt in der Suite |
-| Insertliste | bleibt in der Suite |
-| AKM-Liste | bleibt in der Suite |
-| Dialogliste | bleibt in der Suite |
-| Transkription | **bleibt in der Suite** (geändert am 17.12.): nimmt den Film aus dem Projekt, das fertige Transkript geht automatisch ins Projekt, Sprecher werden aus der Personenliste gewählt. Neu: mehrere Dateien hintereinander als *ein* Transkript (z. B. die 512-MB-Teile eines Rekorders) |
+| Schnittliste | bleibt in FUF Tools |
+| Insertliste | bleibt in FUF Tools |
+| AKM-Liste | bleibt in FUF Tools |
+| Dialogliste | bleibt in FUF Tools |
+| Transkription | **bleibt in FUF Tools** (geändert am 17.12.): nimmt den Film aus dem Projekt, das fertige Transkript geht automatisch ins Projekt, Sprecher werden aus der Personenliste gewählt. Neu: mehrere Dateien hintereinander als *ein* Transkript (z. B. die 512-MB-Teile eines Rekorders) |
 | Umwandlung (FuFF Convert) | **eigene App**, z. B. für Proxys |
 
-Die Suite liest **nur das CSV aus FuFF Transcribe** (Start; Ende; Sprecher; Text). Andere Transkriptformate werden nicht unterstützt.
+FUF Tools liest **nur das CSV aus FuFF Transcribe** (Start; Ende; Sprecher; Text). Andere Transkriptformate werden nicht unterstützt.
 
-## FuFF Suite 1.0
+## FUF Tools 1.0
 
 ### 1. Projektstart
 - Beim Start: **Neues Projekt**, **Projekt öffnen**, **Zuletzt verwendet**.
@@ -55,7 +55,7 @@ Rolle, Funktion und Abspann-Häkchen werden schon in 1.0 gespeichert, damit die 
 ### 4. Projektordner und Projektdateien
 Ein Projekt ist **ein Ordner**, der alles enthält, was die Listen brauchen. Er bleibt vollständig, auch wenn Originale verschoben werden, und lässt sich weitergeben.
 - **EDL** und **Transkript** (CSV aus FuFF Transcribe) werden beim Hinzufügen **in den Projektordner kopiert**.
-- **Film:** wird nur **verknüpft**, egal wo er liegt und in welchem Format. Die Suite muss nur darauf zugreifen können. Wer will, legt ihn selbst in den Projektordner. Findet die Suite den Film nicht mehr, bietet sie an, ihn neu zu verknüpfen.
+- **Film:** wird nur **verknüpft**, egal wo er liegt und in welchem Format. FUF Tools muss nur darauf zugreifen können. Wer will, legt ihn selbst in den Projektordner. Findet FUF Tools den Film nicht mehr, bietet sie an, ihn neu zu verknüpfen.
 - Unterordner für Exporte; der Export-Verlauf liegt im Projekt.
 
 ### 5. Fassungen
@@ -64,14 +64,14 @@ Ein Projekt ist **ein Ordner**, der alles enthält, was die Listen brauchen. Er 
 - Eine Fassung ist jeweils die **aktuelle**, mit der alle Listen arbeiten
 
 ### 6. Spurbelegung
-- Beim EDL-Import zeigt die Suite die **belegten Spuren** mit der Anzahl der Clips und Beispiel-Clipnamen.
+- Beim EDL-Import zeigt FUF Tools die **belegten Spuren** mit der Anzahl der Clips und Beispiel-Clipnamen.
 - Pro Spur wählst du eine Kategorie aus:
   - Bild: Eigendreh, ORF-Archiv, Stock, Inserts
   - Ton: Interview, Atmo, Sprecher (Scratch), Sprecher (final), Musik
   - außerdem: Sonstiges, ignorieren
 - Mehrere Spuren dürfen dieselbe Kategorie haben.
 - Die Zuordnung erfolgt von Hand, weil EDLs keine Spurnamen enthalten. Das gilt für Avid, Premiere und Resolve gleich.
-- Die Suite macht Vorschläge anhand der Clipnamen.
+- FUF Tools macht Vorschläge anhand der Clipnamen.
 - Die Belegung wird bei der nächsten Fassung übernommen und muss nur bestätigt werden.
 
 So nutzen die Listen die Spurbelegung:
@@ -81,7 +81,7 @@ So nutzen die Listen die Spurbelegung:
 - **Dialogliste:** unterscheidet O-Ton und Sprechertext
 
 ### 7. Prüfansicht vor dem Export
-Vor jedem Export zeigt die Suite, was fehlt oder unklar ist, zum Beispiel:
+Vor jedem Export zeigt FUF Tools, was fehlt oder unklar ist, zum Beispiel:
 - Person ohne Funktion
 - Musiktitel ohne Interpret
 - Insert ohne Timecode
@@ -102,11 +102,11 @@ Ein Fenster „Exportieren“ mit:
 ## Ausbau nach 1.0 (1.x)
 
 - **Apple-Entwickler-Account:** Die App wird signiert und notarisiert, die Warnung beim ersten Start entfällt. Das automatische Bauen auf GitHub wird darauf umgestellt.
-- **Sender-Profile:** Vorlage eines Senders (Excel/Word) importieren und einmal zuordnen, welches Feld in welches Kästchen kommt. Die Suite macht dabei Vorschläge. Das Profil wird gespeichert und ist weitergebbar (z. B. „BR – Schnittliste“). Entwickelt wird das an echten Vorlagen, die Flo sammelt.
+- **Sender-Profile:** Vorlage eines Senders (Excel/Word) importieren und einmal zuordnen, welches Feld in welches Kästchen kommt. FUF Tools macht dabei Vorschläge. Das Profil wird gespeichert und ist weitergebbar (z. B. „BR – Schnittliste“). Entwickelt wird das an echten Vorlagen, die Flo sammelt.
 - **Film mit mehreren Tonspuren:** Getrennte Tonspuren im Film (.mov) lesen, analog zur Spurbelegung. Voraussetzung: Der Cutter exportiert die Spuren getrennt und nicht als Stereo-Mix.
 - **Musikerkennung (ShazamKit) für die AKM-Liste:** Braucht den Entwickler-Account. Erkennt vor allem kommerzielle Musik, bei Library-Musik (APM u. Ä.) nur eingeschränkt. Am besten zusammen mit getrennten Musikspuren.
 
-## Später: FuFF Suite for Producers
+## Später: FUF Tools for Producers
 
 - Reihen mit mehreren Folgen (z. B. vorausgefüllte Regie, Firma)
 - **Stabliste** als Export für Förderstellen (die Daten liegen schon ab 1.0 vor)
