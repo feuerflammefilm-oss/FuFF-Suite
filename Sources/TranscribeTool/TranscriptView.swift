@@ -15,6 +15,10 @@ struct TranscriptView: View {
     @State private var showSummary = true
     @State private var focusRequest: FocusRequest?
     @State private var lastClickSeek = Date.distantPast
+    /// Timecode aus dem Bild lesen: Fortschritt 0…1 (nil = läuft nicht), Meldung danach
+    @State private var tcFortschritt: Double?
+    @State private var tcMeldung: String?
+    @State private var tcAufgabe: Task<Void, Never>?
 
     struct FocusRequest: Equatable { let id: UUID; let offset: Int }
 
@@ -36,8 +40,11 @@ struct TranscriptView: View {
     private var visible: [Utterance] {
         let q = search.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return t.utterances }
+        // Suche auch nach Zeit/Timecode, z. B. „11:02“ findet die Absätze, deren Zeit so beginnt
+        let istZeit = q.allSatisfy { $0.isNumber || $0 == ":" } && q.contains(":")
         return t.utterances.filter {
-            $0.text.localizedCaseInsensitiveContains(q) || t.name(for: $0.speaker).localizedCaseInsensitiveContains(q)
+            istZeit ? t.stamp($0.start).hasPrefix(q)
+                : ($0.text.localizedCaseInsensitiveContains(q) || t.name(for: $0.speaker).localizedCaseInsensitiveContains(q))
         }
     }
 
@@ -128,6 +135,60 @@ struct TranscriptView: View {
         }
     }
 
+    // MARK: - Timecode aus dem Bild (Tagessequenz)
+
+    @ViewBuilder private var bildTimecodeKnopf: some View {
+        if let f = tcFortschritt {
+            HStack(spacing: 6) {
+                ProgressView(value: f).frame(width: 80)
+                Text("Timecode lesen …")
+                Button("Abbrechen") { tcAufgabe?.cancel() }.controlSize(.small)
+            }
+        } else {
+            Menu {
+                Button("Timecode aus dem Bild lesen (Tagessequenz)") { bildTimecodeLesen() }
+                    .disabled(!sourceExists)
+                if t.bildTimecode != nil {
+                    Button("Timecode aus dem Bild entfernen") { var c = t; c.bildTimecode = nil; store.update(c) }
+                }
+            } label: {
+                Image(systemName: "timer")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Liest den im Bild eingeblendeten Timecode (z. B. links oben in der Tagessequenz) – jeder Take bekommt seine echte Zeit")
+            if let m = tcMeldung { Text(m).foregroundStyle(m.hasPrefix("Kein") ? .orange : .secondary) }
+        }
+    }
+
+    private func bildTimecodeLesen() {
+        let url = t.sourceURL, id = t.id
+        tcMeldung = nil
+        tcFortschritt = 0
+        tcAufgabe = Task {
+            do {
+                let anker = try await BildTimecode.scan(url, progress: { f in
+                    Task { @MainActor in tcFortschritt = f }
+                }, cancelled: { Task.isCancelled })
+                await MainActor.run {
+                    if anker.isEmpty {
+                        tcMeldung = "Kein Timecode im Bild gefunden."
+                    } else if var c = store.transcript(id) {
+                        c.bildTimecode = anker
+                        store.update(c)
+                        tcMeldung = nil
+                    }
+                    tcFortschritt = nil
+                }
+            } catch {
+                await MainActor.run {
+                    tcMeldung = error is CancellationError ? nil : "Kein Timecode gelesen: \(error.localizedDescription)"
+                    tcFortschritt = nil
+                }
+            }
+        }
+    }
+
     // MARK: - Kopfbereich
 
     private var header: some View {
@@ -137,7 +198,13 @@ struct TranscriptView: View {
                 .font(.title2.weight(.semibold))
             HStack(spacing: 12) {
                 Label(TimeFormat.clock(t.duration), systemImage: "clock")
-                TimecodeField(value: t.startTimecode) { var copy = t; copy.startTimecode = $0; store.update(copy) }
+                if let a = t.bildTimecode, !a.isEmpty {
+                    Label("Timecode aus dem Bild · \(a.count) \(a.count == 1 ? "Take" : "Takes")", systemImage: "timer")
+                        .help("Die Zeiten kommen aus dem eingeblendeten Timecode der Tagessequenz")
+                } else {
+                    TimecodeField(value: t.startTimecode) { var copy = t; copy.startTimecode = $0; store.update(copy) }
+                }
+                bildTimecodeKnopf
                 Label(LanguageOption.name(for: t.language), systemImage: "globe")
                 Label("\(t.speakers.count) Sprecher", systemImage: "person.2")
                 if !sourceExists {

@@ -4,6 +4,7 @@ import AKMListeTool
 import DialoglisteTool
 import FuFFCore
 import InsertlisteTool
+import TranscribeTool
 
 /// Einstieg: Kommandozeile für die Selbsttests beim Bauen, sonst die App.
 ///
@@ -12,6 +13,7 @@ import InsertlisteTool
 ///     "FuFF Suite" insertliste --cli …    (wie früher Insertliste --cli …)
 ///     "FuFF Suite" dialogliste --cli …    (wie früher Dialogliste --cli …)
 ///     "FuFF Suite" projekt --selbsttest … (Projektmodell prüfen)
+///     "FuFF Suite" transkription --bildtimecode <film>  (Timecode im Bild lesen)
 @main
 enum Entry {
     static func main() {
@@ -25,6 +27,8 @@ enum Entry {
                 if InsertlisteModule.runCLI(rest) { return }
             case "dialogliste":
                 if DialoglisteModule.runCLI(rest) { return }
+            case "transkription":
+                if TranskriptionCLI.run(rest) { return }
             case "projekt":
                 if ProjektSelbsttest.runCLI(rest) { return }
             default:

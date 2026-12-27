@@ -30,6 +30,8 @@ struct Transcript: Codable, Identifiable, Hashable, Sendable {
     var summary: String?
     /// Start-Timecode der Aufnahme in Sekunden (z. B. 10:00:00) – wird zu allen Zeitangaben addiert
     var startTimecode: Double?
+    /// Timecode aus dem Bild (Tagessequenz): je Take ein Anker. Hat Vorrang vor `startTimecode`.
+    var bildTimecode: [TCAnker]?
     /// Weitere Teile derselben Aufnahme (z. B. die 512-MB-Dateien eines Rekorders), nach `sourcePath` aneinandergehängt
     var teile: [String]?
     /// Projektordner der Suite, zu dem dieses Transkript gehört – jede Änderung geht als CSV dorthin
@@ -43,8 +45,15 @@ struct Transcript: Codable, Identifiable, Hashable, Sendable {
 
     /// Zeitangabe für die Anzeige: mit Start-Timecode als hh:mm:ss, sonst wie bisher.
     func stamp(_ t: Double) -> String {
+        if let v = timecode(t) { return TimeFormat.hms(v) }
         guard let offset = startTimecode else { return TimeFormat.clock(t) }
         return TimeFormat.hms(t + offset)
+    }
+
+    /// Timecode laut Bild an Sekunde `t` der Datei (nil = keiner gelesen bzw. vor dem ersten Anker)
+    func timecode(_ t: Double) -> Double? {
+        guard let a = bildTimecode?.last(where: { $0.datei <= t + 0.001 }) else { return nil }
+        return a.tc + (t - a.datei)
     }
 
     func name(for speaker: Int) -> String {
@@ -144,6 +153,14 @@ enum TimeFormat {
         let s = max(0, Int(t.rounded(.down)))
         let h = s / 3600, m = (s % 3600) / 60, sec = s % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%02d:%02d", m, sec)
+    }
+
+    /// hh:mm:ss:ff
+    static func tc(_ t: Double, fps: Double) -> String {
+        let f = Int((t * fps).rounded())
+        let n = Int(fps)
+        let s = f / n
+        return String(format: "%02d:%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60, f % n)
     }
 
     /// Immer hh:mm:ss, z. B. 10:02:03

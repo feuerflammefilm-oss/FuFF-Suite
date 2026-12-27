@@ -199,6 +199,14 @@ jobs:
           sys.exit(1 if fails else 0)
           PY
 
+      - name: Selbsttest Transkription – Timecode aus dem Bild (Tagessequenz mit zwei Takes)
+        run: |
+          APP="build/FuFF Suite.app/Contents/MacOS/FuFFSuite"
+          "$APP" transkription --bildtimecode Tests/Transkription/fixtures/tagessequenz.mp4 | tee build/bildtc.txt
+          grep -q "^0.00 → 10:14:30:00" build/bildtc.txt
+          grep -q "^8.00 → 11:02:05:12" build/bildtc.txt
+          test "$(wc -l < build/bildtc.txt)" -eq 2
+
       # Ist der Speicher für Build-Dateien voll, soll das Release trotzdem erneuert werden.
       - name: Als Download speichern
         uses: actions/upload-artifact@v5
