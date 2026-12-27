@@ -2,7 +2,7 @@ import Foundation
 
 /// Selbsttest des Projektmodells für den Build auf GitHub:
 ///
-///     "FUF Tools" projekt --selbsttest --ordner build/projekttest \
+///     "FuFF Tools" projekt --selbsttest --ordner build/projekttest \
 ///         --edl Tests/Insertliste/fixtures/test.edl --edl2 Tests/AKMListe/fixtures/musik_synthetisch.edl \
 ///         --transkript Tests/Insertliste/fixtures/transkript_funktion.csv
 ///

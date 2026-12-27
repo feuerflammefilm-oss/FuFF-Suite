@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Baut "FUF Tools.app" (Universal: Apple Silicon + Intel, ab macOS 14) inkl. FFmpeg und ORF-Vorlagen.
+# Baut "FuFF Tools.app" (Universal: Apple Silicon + Intel, ab macOS 14) inkl. FFmpeg und ORF-Vorlagen.
 # Läuft auf GitHub Actions (macOS mit Xcode 26). Lokal geht es genauso, wenn Xcode 26 installiert ist.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-APP_NAME="FUF Tools"
+APP_NAME="FuFF Tools"
 EXE="FuFFSuite"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"
@@ -64,5 +64,5 @@ codesign --force --sign - "$APP/Contents/Resources/ffprobe"
 codesign --force --deep --sign - "$APP"
 
 echo "==> ZIP erstellen"
-ditto -c -k --keepParent "$APP" "$BUILD_DIR/FUF-Tools.zip"
-echo "Fertig: $BUILD_DIR/FUF-Tools.zip"
+ditto -c -k --keepParent "$APP" "$BUILD_DIR/FuFF-Tools.zip"
+echo "Fertig: $BUILD_DIR/FuFF-Tools.zip"

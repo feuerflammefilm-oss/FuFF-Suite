@@ -11,7 +11,7 @@ struct StartView: View {
         VStack(spacing: 26) {
             Spacer(minLength: 20)
             VStack(spacing: 8) {
-                Text("FUF Tools").font(.largeTitle.weight(.heavy))
+                Text("FuFF Tools").font(.largeTitle.weight(.heavy))
                 Text("Ein Projekt ist ein Film. Alles wird einmal erfasst und gilt für alle Listen.")
                     .foregroundStyle(.secondary)
             }

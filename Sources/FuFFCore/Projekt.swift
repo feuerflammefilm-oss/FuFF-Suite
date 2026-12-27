@@ -259,7 +259,7 @@ public enum ProjektFehler: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .keinProjekt(let u): return "„\(u.lastPathComponent)“ ist kein FuFF-Projekt (projekt.json fehlt)."
-        case .neueresFormat(let v): return "Das Projekt stammt aus einer neueren Version von FUF Tools (Format \(v)). Bitte FUF Tools aktualisieren."
+        case .neueresFormat(let v): return "Das Projekt stammt aus einer neueren Version von FuFF Tools (Format \(v)). Bitte FuFF Tools aktualisieren."
         case .existiert(let u): return "„\(u.lastPathComponent)“ gibt es schon."
         }
     }

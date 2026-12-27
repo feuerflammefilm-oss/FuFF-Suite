@@ -147,6 +147,6 @@ private struct ToolButton: View {
 private struct SuiteLogo: View {
     var body: some View {
         // Vorerst nur der Name – ein neues Logo wird noch entworfen
-        Text("FUF Tools").font(.callout.weight(.semibold))
+        Text("FuFF Tools").font(.callout.weight(.semibold))
     }
 }

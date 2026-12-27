@@ -71,7 +71,7 @@ final class AppModel: ObservableObject {
     // MARK: Tastatur
 
     private var keyMonitor: Any?
-    /// In der FUF Tools: false, solange ein anderes Werkzeug vorne ist.
+    /// In der FuFF Tools: false, solange ein anderes Werkzeug vorne ist.
     var isActive = true
 
     /// ← → 1 Sekunde, ↑ ↓ 5 Sekunden, J K L (mehrmals = schneller) und Leertaste – immer, außer beim Tippen.

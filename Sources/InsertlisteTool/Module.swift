@@ -2,7 +2,7 @@ import FuFFCore
 import AppKit
 import SwiftUI
 
-/// FuFF Insertliste als Werkzeug der FUF Tools.
+/// FuFF Insertliste als Werkzeug der FuFF Tools.
 @MainActor
 public final class InsertlisteModule: ObservableObject {
     let model = AppModel()

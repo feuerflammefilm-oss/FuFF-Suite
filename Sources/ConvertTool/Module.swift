@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// FuFF Convert als Werkzeug der FUF Tools.
+/// FuFF Convert als Werkzeug der FuFF Tools.
 @MainActor
 public final class ConvertModule: ObservableObject {
     let model = QueueModel()

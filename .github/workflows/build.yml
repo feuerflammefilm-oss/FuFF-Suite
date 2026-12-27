@@ -25,19 +25,19 @@ jobs:
 
       - name: Kurztest FFmpeg (Convert)
         run: |
-          "build/FUF Tools.app/Contents/Resources/ffmpeg" -hide_banner -encoders \
+          "build/FuFF Tools.app/Contents/Resources/ffmpeg" -hide_banner -encoders \
             | grep -E "libmp3lame|prores_ks|h264_videotoolbox|hevc_videotoolbox|dnxhd"
 
       - name: Selbsttest Projektmodell (anlegen, Personen, Fassungen, Spurbelegung, Export-Verlauf, Speichern/Öffnen)
         run: |
-          APP="build/FUF Tools.app/Contents/MacOS/FuFFSuite"
+          APP="build/FuFF Tools.app/Contents/MacOS/FuFFSuite"
           "$APP" projekt --selbsttest --ordner build/projekttest \
             --edl Tests/Insertliste/fixtures/test.edl --edl2 Tests/AKMListe/fixtures/musik_synthetisch.edl \
             --transkript Tests/Insertliste/fixtures/transkript_funktion.csv
 
       - name: Selbsttest AKM-Liste (EDL → ORF-AKM-Liste)
         run: |
-          APP="build/FUF Tools.app/Contents/MacOS/FuFFSuite"
+          APP="build/FuFF Tools.app/Contents/MacOS/FuFFSuite"
           F=Tests/AKMListe/fixtures
           python3 -m pip install --quiet --break-system-packages openpyxl python-docx \
             || python3 -m pip install --quiet openpyxl python-docx
@@ -64,7 +64,7 @@ jobs:
 
       - name: Suchtest MusicBrainz (echte Abfrage)
         run: |
-          APP="build/FUF Tools.app/Contents/MacOS/FuFFSuite"
+          APP="build/FuFF Tools.app/Contents/MacOS/FuFFSuite"
           for q in "NICK CAVE & THE BAD SEEDS - RED RIGHT HAND" \
                    "THE GRAND BUDAPEST HOTEL - NIGHT TRAIN TO NEBELSBAD - ALEXANDRE DESPLAT" \
                    "CYMANDE GETTING IT BACK 1972"; do
@@ -76,7 +76,7 @@ jobs:
 
       - name: Selbsttest Insertliste (EDL + Transkript + Einträge → Word, Sichern/Öffnen)
         run: |
-          APP="build/FUF Tools.app/Contents/MacOS/FuFFSuite"
+          APP="build/FuFF Tools.app/Contents/MacOS/FuFFSuite"
           F=Tests/Insertliste/fixtures
           "$APP" insertliste --cli --produktion $F/produktion_test.fuffprod --edl $F/test.edl --transkript $F/transkript_funktion.csv \
             --titel "100000|Die Inventur|Ein Film von Testautor" \
@@ -109,7 +109,7 @@ jobs:
 
       - name: Selbsttest Dialogliste (Transkript + EDL + Insertliste → Word)
         run: |
-          APP="build/FUF Tools.app/Contents/MacOS/FuFFSuite"
+          APP="build/FuFF Tools.app/Contents/MacOS/FuFFSuite"
           F=Tests/Dialogliste/fixtures
           "$APP" dialogliste --cli --produktion $F/produktion_test.fuffprod --transkript $F/transkript.csv \
             --uebersetzung $F/uebersetzung.csv --edl $F/test.edl --insertliste $F/insertliste.docx \
@@ -170,7 +170,7 @@ jobs:
 
       - name: Selbsttest Dialogliste – Sprecherin und Overvoice farbig hinterlegt
         run: |
-          APP="build/FUF Tools.app/Contents/MacOS/FuFFSuite"
+          APP="build/FuFF Tools.app/Contents/MacOS/FuFFSuite"
           F=Tests/Dialogliste/fixtures
           "$APP" dialogliste --cli --produktion $F/produktion_test.fuffprod --transkript $F/transkript.csv \
             --uebersetzung $F/uebersetzung.csv --edl $F/test.edl --insertliste $F/insertliste.docx \
@@ -201,7 +201,7 @@ jobs:
 
       - name: Selbsttest Transkription – Timecode aus dem Bild (Tagessequenz mit zwei Takes)
         run: |
-          APP="build/FUF Tools.app/Contents/MacOS/FuFFSuite"
+          APP="build/FuFF Tools.app/Contents/MacOS/FuFFSuite"
           "$APP" transkription --bildtimecode Tests/Transkription/fixtures/tagessequenz.mp4 | tee build/bildtc.txt
           grep -q "^0.00 → 10:14:30:00" build/bildtc.txt
           grep -q "^8.00 → 11:02:05:12" build/bildtc.txt
@@ -212,10 +212,10 @@ jobs:
         uses: actions/upload-artifact@v5
         continue-on-error: true
         with:
-          name: FUF-Tools
+          name: FuFF-Tools
           retention-days: 5
           path: |
-            build/FUF-Tools.zip
+            build/FuFF-Tools.zip
             build/test_akm.xlsx
             build/test_insertliste.docx
             build/dl_dialogliste.docx
@@ -227,6 +227,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/FUF-Tools.zip \
-            --title "FUF Tools – neueste Version (Build ${{ github.run_number }})" \
+          gh release create latest build/FuFF-Tools.zip \
+            --title "FuFF Tools – neueste Version (Build ${{ github.run_number }})" \
             --notes "Automatisch gebaut aus dem aktuellen Stand. ZIP laden, entpacken, App in den Programme-Ordner ziehen. Läuft ab macOS 14 (Sonoma) auf Apple Silicon und Intel."
