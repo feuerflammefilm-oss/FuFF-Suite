@@ -143,7 +143,7 @@ private struct ToolButton: View {
     }
 }
 
-/// Logo oben in der Werkzeugleiste: brennende Spule mit Sechskant-Muttern und „FuFF / TOOLS“
+/// Logo oben in der Werkzeugleiste: Spule mit Sechskant-Muttern und „FuFF / TOOLS“ im Stil des Firmenlogos
 private struct SuiteLogo: View {
     private static let bild: NSImage? = {
         guard let url = Bundle.main.url(forResource: "SuiteLogo", withExtension: "png"),
