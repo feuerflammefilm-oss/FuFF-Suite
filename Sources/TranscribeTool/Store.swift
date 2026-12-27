@@ -249,6 +249,27 @@ final class Store: ObservableObject {
         }
     }
 
+    // MARK: - Timecode aus dem Bild
+
+    /// Transkripte, bei denen gerade der Timecode im Bild gelesen wird
+    @Published var tcLesen: Set<UUID> = []
+
+    /// Sieht nach, ob im Bild ein Timecode mitläuft, und liest ihn dann für jeden Take aus.
+    /// Läuft im Hintergrund; ohne Bild oder ohne Timecode passiert nichts.
+    func bildTimecodeAutomatisch(_ id: UUID) {
+        guard let t = transcript(id), FileManager.default.fileExists(atPath: t.sourcePath) else { return }
+        let url = t.sourceURL
+        tcLesen.insert(id)
+        Task {
+            defer { tcLesen.remove(id) }
+            guard await BildTimecode.laeuftMit(url),
+                  let anker = try? await BildTimecode.scan(url), !anker.isEmpty,
+                  var neu = transcript(id), neu.startTimecode == nil else { return }
+            neu.bildTimecode = anker
+            update(neu)
+        }
+    }
+
     // MARK: - Warteschlange
 
     /// Mehrere Dateien einer Aufnahme (z. B. die 512-MB-Teile eines Rekorders) als *ein* Transkript laden.
@@ -379,6 +400,8 @@ final class Store: ObservableObject {
                 insert(t, select: selectedID == job.id)
                 insProjekt(t)
                 didFinish = true
+                // Kein Timecode von Hand eingegeben? Dann im Bild nachsehen, ob einer mitläuft (Tagessequenz)
+                if t.startTimecode == nil, t.teile == nil { bildTimecodeAutomatisch(t.id) }
             } catch {
                 runningTasks[job.id] = nil
                 if job.cancelFlag.isCancelled || error is CancellationError {

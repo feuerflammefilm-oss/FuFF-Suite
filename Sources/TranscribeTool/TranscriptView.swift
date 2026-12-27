@@ -204,6 +204,9 @@ struct TranscriptView: View {
                 } else {
                     TimecodeField(value: t.startTimecode) { var copy = t; copy.startTimecode = $0; store.update(copy) }
                 }
+                if store.tcLesen.contains(t.id) {
+                    HStack(spacing: 4) { ProgressView().controlSize(.small); Text("Timecode im Bild wird gelesen …") }
+                }
                 bildTimecodeKnopf
                 Label(LanguageOption.name(for: t.language), systemImage: "globe")
                 Label("\(t.speakers.count) Sprecher", systemImage: "person.2")

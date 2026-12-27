@@ -62,6 +62,14 @@ enum BildTimecode {
         }
     }
 
+    /// Schneller Vorab-Blick: läuft im Bild überhaupt ein Timecode mit? (drei Bilder über die Länge verteilt)
+    static func laeuftMit(_ url: URL) async -> Bool {
+        guard let leser = try? await Leser(url) else { return false }
+        var treffer = 0
+        for anteil in [0.1, 0.5, 0.9] where await leser.tc(bei: leser.dauer * anteil) != nil { treffer += 1 }
+        return treffer >= 2
+    }
+
     /// Ganze Datei lesen. Ergebnis: Anker an jedem Anfang eines Takes.
     static func scan(_ url: URL, schritt: Double = 2,
                      progress: @escaping @Sendable (Double) -> Void = { _ in },
