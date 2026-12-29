@@ -21,7 +21,7 @@ public final class AKMListeModule: ObservableObject {
     public var newItemCommands: some View { NewItemCommands(model: model) }
     public var saveItemCommands: some View { SaveItemCommands(model: model) }
 
-    /// Kommandozeile (Selbsttest beim Bauen): `FuFF-Suite akm --cli …` bzw. `akm --suche …`
+    /// Kommandozeile (Selbsttest beim Bauen): `FuFFSuite akm --cli …` bzw. `akm --suche …`
     nonisolated public static func runCLI(_ arguments: [String]) -> Bool {
         CLI.runIfRequested(arguments)
     }

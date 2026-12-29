@@ -21,7 +21,7 @@ public final class DialoglisteModule: ObservableObject {
     public var newItemCommands: some View { NewItemCommands(model: model) }
     public var saveItemCommands: some View { SaveItemCommands(model: model) }
 
-    /// Kommandozeile (Selbsttest beim Bauen): `FuFF-Suite dialogliste --cli …`
+    /// Kommandozeile (Selbsttest beim Bauen): `FuFFSuite dialogliste --cli …`
     nonisolated public static func runCLI(_ arguments: [String]) -> Bool {
         CLI.runIfRequested(arguments)
     }

@@ -24,7 +24,7 @@ Läuft ab macOS 14 (Sonoma) auf Apple Silicon und Intel. Transkribieren geht auf
 
 ## Testversion
 
-0.9 heißt: Es funktioniert, ist aber noch nicht in jeder Ecke ausprobiert. Fehler und Wünsche gern als [Issue](https://github.com/feuerflammefilm-oss/FuFF-Suite/issues) melden.
+0.9 heißt: Es funktioniert, ist aber noch nicht in jeder Ecke ausprobiert. Fehler und Wünsche gern als [Issue](https://github.com/feuerflammefilm-oss/FuFF-Tools/issues) melden.
 
 ---
 FuFF Tools enthält [FFmpeg](https://ffmpeg.org) (Builds von [ffmpeg.martin-riedl.de](https://ffmpeg.martin-riedl.de)) und [WhisperKit](https://github.com/argmaxinc/WhisperKit).

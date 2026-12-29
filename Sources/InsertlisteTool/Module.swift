@@ -32,7 +32,7 @@ public final class InsertlisteModule: ObservableObject {
     public var insertMenu: some View { InsertMenu(model: model) }
     public var filmMenu: some View { FilmMenu(model: model) }
 
-    /// Kommandozeile (Selbsttest beim Bauen): `FuFF-Suite insertliste --cli …`
+    /// Kommandozeile (Selbsttest beim Bauen): `FuFFSuite insertliste --cli …`
     nonisolated public static func runCLI(_ arguments: [String]) -> Bool {
         CLI.runIfRequested(arguments)
     }
