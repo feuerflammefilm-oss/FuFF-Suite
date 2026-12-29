@@ -59,10 +59,20 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
-echo "==> Ad-hoc signieren (nötig, damit es auf Apple Silicon startet)"
-codesign --force --sign - "$APP/Contents/Resources/ffmpeg"
-codesign --force --sign - "$APP/Contents/Resources/ffprobe"
-codesign --force --deep --sign - "$APP"
+if [ -n "${SIGN_IDENTITY:-}" ]; then
+  # Developer ID: mit Hardened Runtime und Zeitstempel, damit Apple die App beglaubigen kann
+  echo "==> Signieren mit Developer ID"
+  for tool in ffmpeg ffprobe; do
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/Resources/$tool"
+  done
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  codesign --verify --strict --verbose=2 "$APP"
+else
+  echo "==> Ad-hoc signieren (nötig, damit es auf Apple Silicon startet)"
+  codesign --force --sign - "$APP/Contents/Resources/ffmpeg"
+  codesign --force --sign - "$APP/Contents/Resources/ffprobe"
+  codesign --force --deep --sign - "$APP"
+fi
 
 echo "==> ZIP erstellen"
 ditto -c -k --keepParent "$APP" "$BUILD_DIR/FuFF-Tools.zip"

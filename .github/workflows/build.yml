@@ -10,6 +10,13 @@ permissions:
 jobs:
   build:
     runs-on: macos-26-intel   # Universal-App; die Selbsttests laufen hier mit dem Intel-Teil (Apple-Silicon-Rechner sind bei GitHub oft knapp)
+    # Apple-Signatur: nur wenn die Einträge unter Settings → Secrets → Actions angelegt sind, sonst wie bisher ad hoc
+    env:
+      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v5
 
@@ -20,11 +27,46 @@ jobs:
           xcodebuild -version
           sw_vers
 
+      - name: Zertifikat für die Apple-Signatur einrichten
+        if: env.MACOS_CERT_P12 != ''
+        run: |
+          KC="$RUNNER_TEMP/signieren.keychain-db"
+          KCPW="$(uuidgen)"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/zert.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/zert.p12" -k "$KC" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/zert.p12"
+          ID="$(security find-identity -v -p codesigning "$KC" | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')"
+          if [ -z "$ID" ]; then echo "::error::Im Zertifikat ist keine „Developer ID Application“-Identität"; exit 1; fi
+          echo "Signiere als: $ID"
+          echo "SIGN_IDENTITY=$ID" >> "$GITHUB_ENV"
+
       - name: App bauen
         run: |
           # Versionsnummer steht in der Datei VERSION (z. B. 0.9)
           V="$(tr -d '[:space:]' < VERSION)"
           VERSION="$V" BUILD="${{ github.run_number }}" scripts/build_app.sh
+
+      # Von Apple beglaubigen lassen und die Bestätigung an die App heften – dann öffnet sie sich ohne Warnung.
+      # Nur auf main (dort entstehen die Downloads); Arbeitszweige werden nur signiert.
+      - name: Bei Apple beglaubigen (Notarisierung)
+        if: github.ref == 'refs/heads/main' && env.SIGN_IDENTITY != '' && env.NOTARY_KEY_P8 != ''
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          echo "$NOTARY_KEY_P8" | base64 --decode > "$KEY"
+          xcrun notarytool submit build/FuFF-Tools.zip --key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" \
+            --wait --timeout 60m --output-format json | tee build/notary.json
+          rm "$KEY"
+          python3 -c "import json,sys; s=json.load(open('build/notary.json'))['status']; print('Status:', s); sys.exit(0 if s=='Accepted' else 1)"
+          xcrun stapler staple "build/FuFF Tools.app"
+          xcrun stapler validate "build/FuFF Tools.app"
+          spctl --assess --type execute --verbose=2 "build/FuFF Tools.app" || echo "::warning::Gatekeeper-Prüfung auf dem Build-Rechner nicht bestanden"
+          rm build/FuFF-Tools.zip
+          ditto -c -k --keepParent "build/FuFF Tools.app" build/FuFF-Tools.zip
 
       - name: Kurztest FFmpeg (Convert)
         run: |
