@@ -11,6 +11,8 @@ final class ProjectStore: ObservableObject {
     @Published var fileURL: URL?
     /// Welche Projektdateien schon übernommen sind – damit nichts doppelt geladen wird
     var angewendet: [String: String] = [:]
+    /// Namen der Personen im Projekt – für die Vorschläge beim Tippen der Beschreibung
+    var projektPersonen: [String] = []
     /// Schnitte (Record-In/Out der Bildspuren) aus der EDL der aktuellen Fassung im Projekt –
     /// zum Springen, auch wenn die EDL nicht in Zeilen übernommen wurde
     @Published var projektSchnitte: [Int] = []
@@ -238,7 +240,7 @@ final class ProjectStore: ObservableObject {
         let word = text.split(separator: " ", omittingEmptySubsequences: false).last.map(String.init) ?? ""
         let trimmed = word.trimmingCharacters(in: CharacterSet(charactersIn: ",/&;()"))
         guard trimmed.count >= 2 else { return [] }
-        var pool = project.glossary
+        var pool = project.glossary + projektPersonen
         pool += transcripts.transcripts.flatMap { t in (t.speakerNames ?? [:]).values }
         pool += project.rows.compactMap(\.motiv)
         var seen = Set<String>()

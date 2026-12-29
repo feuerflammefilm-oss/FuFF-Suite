@@ -436,9 +436,26 @@ struct NeuerEintragView: View {
                 }
                 GridRow {
                     Text(model.entwurf.art.feld1).foregroundStyle(.secondary)
-                    TextField(model.entwurf.art == .person ? "Vorname Nachname" : model.entwurf.art.feld1, text: $model.entwurf.zeile1)
-                        .textFieldStyle(.roundedBorder).focused($focus, equals: .zeile1)
-                        .onSubmit { focus = .zeile2 }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 4) {
+                            TextField(model.entwurf.art == .person ? "Vorname Nachname" : model.entwurf.art.feld1, text: $model.entwurf.zeile1)
+                                .textFieldStyle(.roundedBorder).focused($focus, equals: .zeile1)
+                                .onSubmit { focus = .zeile2 }
+                            if model.entwurf.art == .person {
+                                PersonenMenue(personen: model.projektPersonen) { p in
+                                    model.entwurf.zeile1 = p.name
+                                    if !p.funktion.isEmpty { model.entwurf.zeile2 = p.funktion }
+                                }
+                            }
+                        }
+                        if model.entwurf.art == .person {
+                            PersonenVorschlag(text: model.entwurf.zeile1, personen: model.projektPersonen) { p in
+                                model.entwurf.zeile1 = p.name
+                                if !p.funktion.isEmpty { model.entwurf.zeile2 = p.funktion }
+                                focus = .zeile2
+                            }
+                        }
+                    }
                 }
                 GridRow {
                     Text(model.entwurf.art.feld2).foregroundStyle(.secondary)
@@ -531,9 +548,26 @@ struct EditorView: View {
                 }
                 GridRow {
                     Text(eintrag.art.feld1).foregroundStyle(.secondary)
-                    TextField(eintrag.art == .person ? "Vorname Nachname" : eintrag.art.feld1, text: $eintrag.zeile1)
-                        .textFieldStyle(.roundedBorder).focused($focus, equals: .zeile1)
-                        .onSubmit { focus = .zeile2 }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 4) {
+                            TextField(eintrag.art == .person ? "Vorname Nachname" : eintrag.art.feld1, text: $eintrag.zeile1)
+                                .textFieldStyle(.roundedBorder).focused($focus, equals: .zeile1)
+                                .onSubmit { focus = .zeile2 }
+                            if eintrag.art == .person {
+                                PersonenMenue(personen: model.projektPersonen) { p in
+                                    eintrag.zeile1 = p.name
+                                    if !p.funktion.isEmpty { eintrag.zeile2 = p.funktion }
+                                }
+                            }
+                        }
+                        if eintrag.art == .person {
+                            PersonenVorschlag(text: eintrag.zeile1, personen: model.projektPersonen) { p in
+                                eintrag.zeile1 = p.name
+                                if !p.funktion.isEmpty { eintrag.zeile2 = p.funktion }
+                                focus = .zeile2
+                            }
+                        }
+                    }
                 }
                 GridRow {
                     Text(eintrag.art.feld2).foregroundStyle(.secondary)

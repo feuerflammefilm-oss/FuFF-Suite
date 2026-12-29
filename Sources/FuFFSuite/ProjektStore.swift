@@ -19,6 +19,8 @@ final class ProjektStore: ObservableObject {
     @Published private(set) var zuletzt: [URL] = []
 
     private var speicherAuftrag: Task<Void, Never>?
+    /// Namen der Personen beim letzten Wechsel des Werkzeugs (um Umbenennungen im Projekt zu erkennen)
+    private var personenStand: [UUID: String] = [:]
     private static let zuletztKey = "suite.zuletztProjekte"
     private static let firmaKey = "suite.firmenangaben"
 
@@ -85,6 +87,7 @@ final class ProjektStore: ObservableObject {
     private func setze(_ neu: ProjektOrdner) {
         jetztSpeichern()
         ordner = neu
+        personenStand = Dictionary(neu.projekt.personen.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         ohneProjekt = false
         meldung = ""
         merkeZuletzt(neu.url)
@@ -119,13 +122,48 @@ final class ProjektStore: ObservableObject {
         do { try ordner?.transkriptSetzen(u) } catch { meldung = error.localizedDescription }
     }
 
+    // MARK: Personen umbenennen
+
+    /// Umbenennungen sammeln und im Projekt wirksam machen (beim Wechsel des Werkzeugs):
+    /// in der Personenliste des Projekts geändert, oder in einem Werkzeug (`ausWerkzeugen`) – dort zählt eine Änderung
+    /// nur, wenn der alte Name eine Person des Projekts ist. Liefert alle neuen Umbenennungen; die Werkzeuge übernehmen sie.
+    @discardableResult
+    func umbenennungenUebernehmen(ausWerkzeugen: [Umbenennung]) -> [Umbenennung] {
+        guard var p = ordner?.projekt else { return [] }
+        var neu: [Umbenennung] = []
+        // 1. In der Personenliste umbenannt
+        for person in p.personen {
+            if let alt = personenStand[person.id], !alt.isEmpty, !person.name.isEmpty, alt != person.name {
+                neu.append(Umbenennung(alt: alt, neu: person.name))
+            }
+        }
+        // 2. In einem Werkzeug umbenannt: die Person im Projekt folgt
+        for u in ausWerkzeugen where !u.alt.isEmpty && !u.neu.isEmpty && u.alt != u.neu {
+            guard let i = p.personen.firstIndex(where: { u.name($0.name) != nil }) else { continue }
+            // gibt es den neuen Namen schon als Person, bleibt es bei der vorhandenen (kein Doppel)
+            if p.personen.contains(where: { $0.name.lowercased() == u.neu.lowercased() }) { neu.append(u); continue }
+            p.personen[i].name = u.neu
+            neu.append(u)
+        }
+        if !neu.isEmpty {
+            var log = (p.umbenennungen ?? []) + neu
+            if log.count > 200 { log.removeFirst(log.count - 200) }
+            p.umbenennungen = log
+            ordner?.projekt = p
+        }
+        personenStand = Dictionary(p.personen.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        return neu
+    }
+
     /// Personen, die in einem Werkzeug (z. B. der Insertliste) angelegt wurden, als Protagonist/innen ins Projekt
     func protagonistenUebernehmen(_ neu: [(name: String, funktion: String)]) {
         guard var p = ordner?.projekt else { return }
         let da = Set(p.personen.map { $0.name.lowercased() })
         let dazu = neu.filter { !da.contains($0.name.lowercased()) }
         guard !dazu.isEmpty else { return }
-        p.personen += dazu.map { Person(name: $0.name, rolle: .protagonist, funktion: $0.funktion) }
+        let neuePersonen = dazu.map { Person(name: $0.name, rolle: .protagonist, funktion: $0.funktion) }
+        p.personen += neuePersonen
+        for n in neuePersonen { personenStand[n.id] = n.name }
         ordner?.projekt = p
     }
 

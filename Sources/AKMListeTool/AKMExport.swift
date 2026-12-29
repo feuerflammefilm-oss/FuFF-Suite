@@ -52,7 +52,7 @@ enum AKMExport {
             try x.setString("G\(r)", w.titel)
             try x.setString("M\(r)", w.interpret)
             try x.setString("S\(r)", w.komponist)
-            try x.setString("AK\(r)", w.verlag)
+            try x.setString("AK\(r)", w.verlagUndLabel)
             try x.setString("AQ\(r)", w.musikvideo ? "x" : "")
             try x.setString("AR\(r)", w.live ? "x" : "")
             try x.setNumber("AS\(r)", sec >= 60 ? Double(sec / 60) : nil)

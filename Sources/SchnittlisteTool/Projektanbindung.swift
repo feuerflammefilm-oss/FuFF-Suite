@@ -31,6 +31,17 @@ extension ProjectStore {
             }
         }
         if project.sources.isEmpty { project.fps = d.bildrate.nominal }
+        projektPersonen = d.personen.map(\.name).filter { !$0.isEmpty }
+        // Umbenannte Personen: alte Namen in den Beschreibungen ersetzen
+        if !d.umbenennungen.isEmpty, angewendet["umbenennung"] != d.umbenennungKennung {
+            var p = project
+            for i in p.rows.indices {
+                if let m = p.rows[i].motiv { p.rows[i].motiv = Umbenennung.text(m, d.umbenennungen) }
+            }
+            p.glossary = p.glossary.map { Umbenennung.name($0, d.umbenennungen) }
+            if p.rows != project.rows || p.glossary != project.glossary { project = p }
+        }
+        angewendet["umbenennung"] = d.umbenennungKennung
         // Sprechernamen aus der Transkription (für „OT“ und den gesprochenen Text) immer frisch lesen
         transkriptOrdner = d.ordner.appendingPathComponent("Transkript")
         reloadTranscripts()

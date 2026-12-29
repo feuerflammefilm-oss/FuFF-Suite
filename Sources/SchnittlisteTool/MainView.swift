@@ -255,19 +255,21 @@ struct RowTable: View {
             }
             .width(72)
             TableColumn("TC OUT") { item in
-                // Lückenlos: Out = In der nächsten Zeile. Die letzte Zeile ist offen, bis der nächste Schnitt kommt.
-                if item.id == p.rows.last?.id {
-                    Text("offen").foregroundStyle(.secondary)
-                        .help("Endet beim nächsten Schnitt – im Export mit dem Ende des Films")
-                } else {
+                // Lückenlos: Out = In der nächsten Zeile. Die letzte Zeile endet mit dem Film.
+                HStack(spacing: 2) {
                     TCField(label: "", frames: item.row.end - p.recordStart, fps: p.fps, showFrames: false, width: 66, plain: true) {
                         store.project.setEnd(item.id, to: $0 + store.project.recordStart)
                     }
+                    if item.id == p.rows.last?.id, let ende = p.filmEnde, ende != item.row.end {
+                        Button { store.project.letzteZeileBisFilmende() } label: { Image(systemName: "arrow.right.to.line") }
+                            .buttonStyle(.borderless)
+                            .help("Bis zum Ende des Films (\(hms(TC.seconds(ende - p.recordStart, fps: p.fps))))")
+                    }
                 }
             }
-            .width(72)
+            .width(90)
             TableColumn("Länge") { item in
-                Text(item.id == p.rows.last?.id ? "–" : hms(p.length(item.row))).monospacedDigit()
+                Text(hms(p.length(item.row))).monospacedDigit()
             }
                 .width(64)
             TableColumn("Motiv / Beschreibung") { item in

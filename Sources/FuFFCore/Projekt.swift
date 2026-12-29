@@ -185,6 +185,8 @@ public struct Projekt: Codable, Equatable {
     /// Spur (z. B. "V", "A1", "Bild2 · V") → Kategorie
     public var spurbelegung: [String: SpurKategorie] = [:]
     public var exporte: [ExportEintrag] = []
+    /// Umbenannte Personen (älteste zuerst) – die Werkzeuge übernehmen sie in ihre Listen
+    public var umbenennungen: [Umbenennung]?
 
     public init(produktion: Produktionsdaten = Produktionsdaten()) {
         self.produktion = produktion
@@ -432,4 +434,52 @@ public struct ProjektOrdner {
         d.dateDecodingStrategy = .iso8601
         return d
     }()
+}
+
+// MARK: - Umbenennen von Personen
+
+/// Eine Person hat einen neuen Namen bekommen (z. B. Tippfehler in der Transkription korrigiert).
+/// Das Projekt merkt sich die Umbenennungen; jedes Werkzeug übernimmt sie in seine Liste.
+public struct Umbenennung: Codable, Equatable, Hashable {
+    public var alt: String
+    public var neu: String
+
+    public init(alt: String, neu: String) {
+        self.alt = alt.trimmingCharacters(in: .whitespaces)
+        self.neu = neu.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Nur der Name aus „Name, Funktion“
+    public static func nameTeil(_ s: String) -> String {
+        (s.components(separatedBy: ",").first ?? s).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Ein Namensfeld („Name“ oder „Name, Funktion“): neuer Wert, wenn es diese Person ist, sonst nil.
+    public func name(_ s: String) -> String? {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        guard !alt.isEmpty, !neu.isEmpty, alt != neu else { return nil }
+        if t.compare(alt, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame { return neu }
+        if t.lowercased().hasPrefix(alt.lowercased() + ",") { return neu + t.dropFirst(alt.count) }
+        return nil
+    }
+
+    /// Freier Text (z. B. „OT Elisbeth Gruber“): den Namen als ganzes Wort ersetzen. nil = kommt nicht vor.
+    public func text(_ s: String) -> String? {
+        guard !alt.isEmpty, !neu.isEmpty, alt != neu else { return nil }
+        let muster = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: alt) + "(?![\\p{L}\\p{N}])"
+        guard let re = try? NSRegularExpression(pattern: muster, options: [.caseInsensitive]) else { return nil }
+        let r = NSRange(s.startIndex..., in: s)
+        guard re.firstMatch(in: s, range: r) != nil else { return nil }
+        return re.stringByReplacingMatches(in: s, range: r, withTemplate: NSRegularExpression.escapedTemplate(for: neu))
+    }
+
+    /// Alle Umbenennungen der Reihe nach auf ein Namensfeld anwenden
+    public static func name(_ s: String, _ liste: [Umbenennung]) -> String {
+        liste.reduce(s) { $1.name($0) ?? $0 }
+    }
+
+    /// Alle Umbenennungen der Reihe nach auf freien Text anwenden
+    public static func text(_ s: String, _ liste: [Umbenennung]) -> String {
+        liste.reduce(s) { $1.text($0) ?? $0 }
+    }
 }

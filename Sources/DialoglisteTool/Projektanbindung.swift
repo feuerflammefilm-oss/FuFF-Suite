@@ -40,7 +40,27 @@ extension AppModel {
         let sprecher = d.spuren([.sprecherScratch, .sprecherFinal])
         if !sprecher.isEmpty, s.sprecherSpuren != sprecher { s.sprecherSpuren = sprecher; geaendert = true }
 
+        // Umbenannte Personen: Namen in den Zuordnungen und Änderungen ersetzen (auch die Schlüssel = Sprecher aus dem Transkript)
+        if !d.umbenennungen.isEmpty, angewendet["umbenennung"] != d.umbenennungKennung {
+            let u = d.umbenennungen
+            var zu: [String: SpeakerSetting] = [:]
+            for (k, v) in s.sprecherZuordnung {
+                var n = v
+                n.name = Umbenennung.name(n.name, u)
+                n.stimme = Umbenennung.name(n.stimme, u)
+                zu[Umbenennung.name(k, u)] = n
+            }
+            var ae = s.aenderungen
+            for (k, v) in ae { if let n = v.name { ae[k]?.name = Umbenennung.name(n, u) } }
+            if zu != s.sprecherZuordnung || ae != s.aenderungen { s.sprecherZuordnung = zu; s.aenderungen = ae; geaendert = true }
+        }
+        angewendet["umbenennung"] = d.umbenennungKennung
+
         if geaendert { session = s }
+
+        let auswahl = d.personen.filter { $0.rolle == .protagonist && !$0.name.isEmpty }
+            .map { Person(name: $0.name, funktion: $0.funktion) }
+        if auswahl != projektPersonen { projektPersonen = auswahl }
 
         // Personen des Projekts: Team mit Funktion Sprecher/in → OFF-Text (mit Namen der Stimme),
         // Protagonist/innen → O-Ton mit Name und Funktion. Eigene Zuordnungen von Hand bleiben unangetastet.

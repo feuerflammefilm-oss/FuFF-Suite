@@ -13,6 +13,7 @@ extension AppModel {
             if dirty, let alt = projectURL { _ = saveProject(to: alt) }
             if FileManager.default.fileExists(atPath: datei.path) { openProject(datei) } else { closeAll(); projectURL = datei }
             angewendet = [:]
+            namenStand = Dictionary(projekt.inserts.filter { $0.art == .person }.map { ($0.id, $0.zeile1) }, uniquingKeysWith: { a, _ in a })
         }
 
         // Kopfdaten: immer die des Projekts
@@ -34,6 +35,10 @@ extension AppModel {
         // Team-Personen (Sprecherin, Kamera …) und Personen ohne Insert-Häkchen gehören nicht in die Insertliste
         nichtInsert = Set(d.personen.filter { $0.rolle == .team || !$0.listen.contains(.insert) }.map { $0.name.lowercased() })
         projektNamen = Set(d.personen.map { $0.name.lowercased() })
+        let auswahl = d.personen.filter { !$0.name.isEmpty && $0.rolle == .protagonist }.map { (name: $0.name, funktion: $0.funktion) }
+        if auswahl.map(\.name) != projektPersonen.map(\.name) || auswahl.map(\.funktion) != projektPersonen.map(\.funktion) {
+            projektPersonen = auswahl
+        }
         if let t = d.transkript, angewendet["transkript"] != d.transkriptKennung {
             _ = try? importTranskript(t)
         }
@@ -43,6 +48,14 @@ extension AppModel {
         let vorhanden = Set(projekt.inserts.filter { $0.art == .person }.map { $0.zeile1.lowercased() })
         let neu = d.personen.filter { $0.listen.contains(.insert) && !$0.name.isEmpty && !vorhanden.contains($0.name.lowercased()) }
         var p = projekt
+        // Umbenannte Personen (im Projekt, in der Transkription …): alte Namen in der Liste ersetzen
+        if !d.umbenennungen.isEmpty, angewendet["umbenennung"] != d.umbenennungKennung {
+            for i in p.inserts.indices where p.inserts[i].art == .person {
+                let n = Umbenennung.name(p.inserts[i].zeile1, d.umbenennungen)
+                if n != p.inserts[i].zeile1 { p.inserts[i].zeile1 = n; namenStand[p.inserts[i].id] = n }
+            }
+        }
+        angewendet["umbenennung"] = d.umbenennungKennung
         // Team-Personen (z. B. die Sprecherin) gehören in den Abspann, nicht in die Insertliste
         let team = Set(d.personen.filter { $0.rolle == .team }.map { $0.name.lowercased() })
         p.inserts.removeAll { $0.art == .person && team.contains($0.zeile1.lowercased()) }
@@ -85,6 +98,19 @@ extension AppModel {
             guard !n.isEmpty, !projektNamen.contains(n.lowercased()), gesehen.insert(n.lowercased()).inserted else { return nil }
             return (n, e.zeile2.trimmingCharacters(in: .whitespaces))
         }
+    }
+
+    /// Personen-Einträge, die seit dem letzten Abgleich einen anderen Namen bekommen haben
+    func namensAenderungen() -> [Umbenennung] {
+        var out: [Umbenennung] = []
+        var stand: [UUID: String] = [:]
+        for e in projekt.inserts where e.art == .person {
+            let n = e.zeile1.trimmingCharacters(in: .whitespaces)
+            if let alt = namenStand[e.id], !alt.isEmpty, !n.isEmpty, alt != n { out.append(Umbenennung(alt: alt, neu: n)) }
+            stand[e.id] = n
+        }
+        namenStand = stand
+        return out
     }
 
     /// Beim Wechsel zu einem anderen Werkzeug: Änderungen in den Projektordner sichern

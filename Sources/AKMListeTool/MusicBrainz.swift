@@ -149,14 +149,14 @@ actor MusicBrainz {
             logs.append(ResearchLog(url: wURL.absoluteString, anfrage: "Werk \(wid)",
                                     ergebnis: roles.isEmpty ? "keine Personen eingetragen" : roles.keys.sorted().joined(separator: ", ")))
         }
-        if !cand.releaseID.isEmpty && fields["verlag"] == nil {
+        if !cand.releaseID.isEmpty && fields["label"] == nil {
             let rURL = URL(string: "\(base)/release/\(cand.releaseID)?inc=labels&fmt=json")!
             let rel = try await get(rURL)
             let labels = (rel["label-info"] as? [[String: Any]] ?? [])
                 .compactMap { ($0["label"] as? [String: Any])?["name"] as? String }
             var seen: [String] = []
             for l in labels where !seen.contains(l) { seen.append(l) }
-            if !seen.isEmpty { fields["verlag"] = seen.joined(separator: ", ") }
+            if !seen.isEmpty { fields["label"] = seen.joined(separator: ", ") }
             logs.append(ResearchLog(url: rURL.absoluteString, anfrage: "Veröffentlichung \(cand.releaseID)",
                                     ergebnis: seen.isEmpty ? "kein Label" : "Label: \(seen.joined(separator: ", "))"))
         }

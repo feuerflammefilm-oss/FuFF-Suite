@@ -33,6 +33,12 @@ struct SuiteView: View {
 
     /// Listen der Werkzeuge in den Projektordner sichern (beim Wechsel des Werkzeugs)
     private func sichereListen() {
+        // Umbenannte Personen (Projekt, Transkription, Insertliste): Projekt anpassen, dann übernehmen alle Werkzeuge
+        // die neuen Namen. Vor dem Übernehmen neuer Personen, sonst käme der neue Name als weitere Person dazu.
+        let ausWerkzeugen = suite.transcribe.namensAenderungen().map { Umbenennung(alt: $0.alt, neu: $0.neu) }
+            + suite.insertliste.namensAenderungen()
+        let neu = projekte.umbenennungenUebernehmen(ausWerkzeugen: ausWerkzeugen)
+        suite.transcribe.umbenennen(neu.map { (alt: $0.alt, neu: $0.neu) })
         // Wer in der Insertliste neu angelegt wurde, steht danach auch in der Personenliste des Projekts
         projekte.protagonistenUebernehmen(suite.insertliste.neuePersonen())
         projekte.protagonistenAusTranskript()

@@ -198,7 +198,10 @@ struct TranscriptView: View {
                 .font(.title2.weight(.semibold))
             HStack(spacing: 12) {
                 Label(TimeFormat.clock(t.duration), systemImage: "clock")
-                if let a = t.bildTimecode, !a.isEmpty {
+                if t.projekt != nil {
+                    Label("Film · ab 00:00:00", systemImage: "film")
+                        .help("Film-Transkript des Projekts: Die Zeiten zählen immer ab Filmbeginn")
+                } else if let a = t.bildTimecode, !a.isEmpty {
                     Label("Timecode aus dem Bild · \(a.count) \(a.count == 1 ? "Take" : "Takes")", systemImage: "timer")
                         .help("Die Zeiten kommen aus dem eingeblendeten Timecode der Tagessequenz")
                 } else {
@@ -207,7 +210,7 @@ struct TranscriptView: View {
                 if store.tcLesen.contains(t.id) {
                     HStack(spacing: 4) { ProgressView().controlSize(.small); Text("Timecode im Bild wird gelesen …") }
                 }
-                bildTimecodeKnopf
+                if t.projekt == nil { bildTimecodeKnopf }
                 Label(LanguageOption.name(for: t.language), systemImage: "globe")
                 Label("\(t.speakers.count) Sprecher", systemImage: "person.2")
                 if !sourceExists {

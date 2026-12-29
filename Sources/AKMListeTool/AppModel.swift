@@ -179,7 +179,7 @@ final class AppModel: ObservableObject {
             set: { new in
                 guard let i = self.works.firstIndex(where: { $0.key == key }) else { return }
                 var w = new
-                for f in ["beitrag", "titel", "interpret", "komponist", "bearbeiter", "autor", "verlag"]
+                for f in ["beitrag", "titel", "interpret", "komponist", "bearbeiter", "autor", "verlag", "label"]
                 where Self.value(w, f) != Self.value(self.works[i], f) { w.quellen[f] = "Nutzer" }
                 self.works[i] = w
                 self.markDirty()
@@ -195,6 +195,7 @@ final class AppModel: ObservableObject {
         case "komponist": return w.komponist
         case "bearbeiter": return w.bearbeiter
         case "autor": return w.autor
+        case "label": return w.label
         default: return w.verlag
         }
     }
@@ -329,6 +330,7 @@ final class AppModel: ObservableObject {
             case "komponist": w.komponist = v
             case "autor": w.autor = v
             case "bearbeiter": w.bearbeiter = v
+            case "label": w.label = v
             default: w.verlag = v
             }
             w.quellen[f] = "MusicBrainz"
@@ -345,7 +347,7 @@ final class AppModel: ObservableObject {
         candidates[key] = nil
         markDirty()
         if let w = works.first(where: { $0.key == key }) {
-            let got = [("Komponist", w.komponist), ("Verlag/Label", w.verlag)]
+            let got = [("Komponist", w.komponist), ("Verlag", w.verlag), ("Label", w.label)]
                 .filter { !$0.1.isEmpty }.map(\.0)
             searchStatus[key] = "Übernommen von MusicBrainz: Titel, Interpret" + (got.isEmpty ? "" : ", " + got.joined(separator: ", "))
                 + (w.komponist.isEmpty ? ". Komponist ist dort nicht eingetragen – bitte selbst ergänzen." : ". Bitte prüfen.")

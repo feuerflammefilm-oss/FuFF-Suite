@@ -75,6 +75,15 @@ public enum ProjektSelbsttest {
             pruefe(p.projekt.produktion.autor == "Max Gestalter", "Autor-Kopffeld: \(p.projekt.produktion.autor)")
             pruefe(p.projekt.produktion.produzent.isEmpty, "Produzent-Kopffeld nicht leer")
 
+            // Umbenennen: Name, „Name, Funktion“ und freier Text
+            let u = Umbenennung(alt: "Elisbeth Gruber", neu: "Elisabeth Gruber")
+            pruefe(u.name("elisbeth gruber") == "Elisabeth Gruber", "Umbenennen: Name")
+            pruefe(u.name("Elisbeth Gruber, Ordensschwester") == "Elisabeth Gruber, Ordensschwester", "Umbenennen: Name, Funktion")
+            pruefe(u.name("Anna Huber") == nil, "Umbenennen: fremder Name")
+            pruefe(u.text("OT Elisbeth Gruber im Garten") == "OT Elisabeth Gruber im Garten", "Umbenennen: Text")
+            pruefe(u.text("Elisbeth Gruberin") == nil, "Umbenennen: nur ganze Wörter")
+            pruefe(Umbenennung.name("A", [Umbenennung(alt: "A", neu: "B"), Umbenennung(alt: "B", neu: "C")]) == "C", "Umbenennen: Kette")
+
             // 3. Transkript wird kopiert, Film nur verknüpft
             try p.transkriptSetzen(transkript)
             pruefe(p.projekt.transkriptDatei == "Transkript/\(transkript.lastPathComponent)", "Transkript-Pfad falsch")

@@ -16,6 +16,10 @@ final class AppModel: ObservableObject {
     var nichtInsert: Set<String> = []
     /// Alle Personennamen des Projekts (klein) – um neue Personen der Liste ans Projekt zu melden
     var projektNamen: Set<String> = []
+    /// Personen des Projekts (Name, Funktion) – zur Auswahl beim Anlegen eines Eintrags
+    @Published var projektPersonen: [(name: String, funktion: String)] = []
+    /// Namen der Personen-Einträge beim letzten Abgleich (um Umbenennungen zu erkennen)
+    var namenStand: [UUID: String] = [:]
     @Published var dirty = false
     @Published var message: String?
     @Published var showProduktion = false

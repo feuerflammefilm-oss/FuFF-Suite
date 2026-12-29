@@ -80,7 +80,7 @@ struct ContentView: View {
             header
             Divider()
             HSplitView {
-                WorkTable().environmentObject(model).frame(minWidth: 380)
+                WorkTable().environmentObject(model).frame(minWidth: 560)
                 DetailView().environmentObject(model).frame(minWidth: 300, idealWidth: 360)
             }
             Divider()
@@ -235,26 +235,35 @@ struct WorkTable: View {
                 Text(w.titel).lineLimit(1).strikethrough(w.ausschliessen).foregroundStyle(w.ausschliessen ? .secondary : .primary)
             }
                 .width(min: 160, ideal: 260)
-            TableColumn("Gesamt") { w in Text(MusicAnalysis.mmss(w.seconds(rate: model.rate))).monospacedDigit() }
-                .width(min: 50, ideal: 60, max: 70)
+            TableColumn("Länge") { w in Text(MusicAnalysis.mmss(w.seconds(rate: model.rate))).monospacedDigit() }
+                .width(min: 50, ideal: 56, max: 70)
             TableColumn("Einsätze") { w in Text("\(w.uses)").monospacedDigit() }
-                .width(min: 50, ideal: 60, max: 70)
-            TableColumn("Komponist") { w in Text(w.komponist).lineLimit(1) }
-                .width(min: 100, ideal: 150)
-            TableColumn("Offen") { w in
-                if w.ausschliessen {
-                    Text("nicht in der Liste").foregroundStyle(.secondary)
-                } else {
-                    Text(w.offen.joined(separator: ", ")).foregroundStyle(.orange).lineLimit(1)
-                }
-            }
-            .width(min: 80, ideal: 140)
+                .width(min: 50, ideal: 56, max: 70)
+            TableColumn("Interpret") { w in feld(w, w.interpret, pflicht: true) }
+                .width(min: 80, ideal: 140)
+            TableColumn("Komponist") { w in feld(w, w.komponist, pflicht: true) }
+                .width(min: 80, ideal: 140)
+            TableColumn("Verlag") { w in feld(w, w.verlag, pflicht: false) }
+                .width(min: 60, ideal: 110)
+            TableColumn("Label") { w in feld(w, w.label, pflicht: false) }
+                .width(min: 60, ideal: 110)
         }
         .contextMenu(forSelectionType: MusicWork.ID.self) { ids in
             Button("Aus der Liste löschen") { ids.forEach { model.delete($0) } }
                 .disabled(ids.isEmpty)
         }
         .onDeleteCommand { if let k = model.selection { model.delete(k) } }
+    }
+
+    /// Leere Pflichtfelder (Interpret, Komponist) stehen orange als „fehlt“ in der Zelle.
+    @ViewBuilder private func feld(_ w: MusicWork, _ text: String, pflicht: Bool) -> some View {
+        if w.ausschliessen {
+            Text(text).lineLimit(1).foregroundStyle(.secondary)
+        } else if text.isEmpty && pflicht {
+            Text("fehlt").foregroundStyle(.orange)
+        } else {
+            Text(text).lineLimit(1)
+        }
     }
 }
 
@@ -288,9 +297,10 @@ struct DetailView: View {
                                 field("Titel", w.titel, w.wrappedValue.quellen["titel"])
                                 field("Interpret", w.interpret, w.wrappedValue.quellen["interpret"])
                                 field("Komponist", w.komponist, w.wrappedValue.quellen["komponist"])
-                                field("Verlag / Label", w.verlag, w.wrappedValue.quellen["verlag"])
+                                field("Verlag", w.verlag, w.wrappedValue.quellen["verlag"])
+                                field("Label", w.label, w.wrappedValue.quellen["label"])
                             }
-                            Text("Verlag nur, wenn er sich leicht finden lässt.").font(.caption).foregroundStyle(.secondary)
+                            Text("Verlag und Label nur, wenn sie sich leicht finden lassen. In der ORF-Liste stehen beide in der Spalte „Verlag / Schallplatte“.").font(.caption).foregroundStyle(.secondary)
                             HStack(spacing: 16) {
                                 Toggle("Musikvideo (MV)", isOn: w.musikvideo)
                                 Toggle("Live (OT)", isOn: w.live)

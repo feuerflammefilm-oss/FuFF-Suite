@@ -21,7 +21,8 @@ struct MusicWork: Identifiable, Codable, Hashable {
     var komponist = ""
     var bearbeiter = ""
     var autor = ""
-    var verlag = ""                 // Verlag / Schallplatte (Label)
+    var verlag = ""                 // Musikverlag
+    var label = ""                  // Schallplatte (Label)
     var musikvideo = false
     var live = false
     var quellen: [String: String] = [:]   // Feld -> Herkunft der Angabe ("Dateiname", "MusicBrainz", "Nutzer")
@@ -34,7 +35,7 @@ struct MusicWork: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case key, clipNames, firstFrame, totalFrames, uses, tracks, beitrag, titel, interpret, komponist, bearbeiter,
-             autor, verlag, musikvideo, live, quellen, ausschliessen, bibliothek, trackID, geloescht
+             autor, verlag, label, musikvideo, live, quellen, ausschliessen, bibliothek, trackID, geloescht
     }
 
     /// Tolerant: gespeicherte Eingaben älterer Versionen (ohne neue Felder) bleiben lesbar.
@@ -53,6 +54,7 @@ struct MusicWork: Identifiable, Codable, Hashable {
         bearbeiter = try c.decodeIfPresent(String.self, forKey: .bearbeiter) ?? ""
         autor = try c.decodeIfPresent(String.self, forKey: .autor) ?? ""
         verlag = try c.decodeIfPresent(String.self, forKey: .verlag) ?? ""
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
         musikvideo = try c.decodeIfPresent(Bool.self, forKey: .musikvideo) ?? false
         live = try c.decodeIfPresent(Bool.self, forKey: .live) ?? false
         quellen = try c.decodeIfPresent([String: String].self, forKey: .quellen) ?? [:]
@@ -66,6 +68,9 @@ struct MusicWork: Identifiable, Codable, Hashable {
         trackID = try c.decodeIfPresent(String.self, forKey: .trackID) ?? ""
         geloescht = try c.decodeIfPresent(Bool.self, forKey: .geloescht) ?? false
     }
+
+    /// Für die Spalte „Verlag / Schallplatte“ der ORF-Liste: Verlag und Label zusammen
+    var verlagUndLabel: String { [verlag, label].filter { !$0.isEmpty }.joined(separator: " / ") }
 
     func seconds(rate: FrameRate) -> Int { Int((Double(totalFrames) / rate.fps).rounded()) }
     var offen: [String] {

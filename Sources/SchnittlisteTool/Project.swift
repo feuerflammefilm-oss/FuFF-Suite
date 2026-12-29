@@ -606,4 +606,18 @@ struct Project: Codable, Sendable {
     }
 
     func row(at frame: Int) -> Row? { rows.first { $0.start <= frame && $0.end > frame } }
+
+    /// Ende des Films (Frames): Länge des geladenen Films, sonst Ende der Sendung laut EDL
+    var filmEnde: Int? {
+        if filmDuration > 0 { return filmStart + filmDuration }
+        if let g = header.gesamtlaenge { return recordStart + g * fps }
+        return programEnd > 0 ? programEnd : nil
+    }
+
+    /// Letzte Zeile mit dem Ende des Films abschließen.
+    mutating func letzteZeileBisFilmende() {
+        guard let ende = filmEnde, let i = rows.indices.last, ende > rows[i].start else { return }
+        rows[i].end = ende
+        rows[i].manual = true
+    }
 }

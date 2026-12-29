@@ -136,6 +136,8 @@ private struct RowsMenu: View {
             .keyboardShortcut(.leftArrow, modifiers: [.control, .shift])
         Button("Letzten Schnitt 1 s später") { store.nudgeCut(frames: store.project.fps) }
             .keyboardShortcut(.rightArrow, modifiers: [.control, .shift])
+        Button("Letzte Zeile bis Filmende") { store.project.letzteZeileBisFilmende() }
+            .disabled(store.project.rows.isEmpty || store.project.filmEnde == nil)
         Divider()
         Button("OT einsetzen") { store.insertOT() }
             .keyboardShortcut("o", modifiers: .control)

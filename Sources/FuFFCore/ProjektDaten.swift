@@ -20,13 +20,19 @@ public struct ProjektDaten: Equatable {
     public var produktion: Produktionsdaten
     public var personen: [Person]
     public var spurbelegung: [String: SpurKategorie]
+    /// Umbenannte Personen (älteste zuerst): jedes Werkzeug ersetzt die alten Namen in seiner Liste
+    public var umbenennungen: [Umbenennung] = []
+
+    /// Kennung, damit ein Werkzeug neue Umbenennungen nur einmal übernimmt
+    public var umbenennungKennung: String { umbenennungen.map { "\($0.alt)>\($0.neu)" }.joined(separator: "|") }
 
     public init(ordner: URL, titel: String, film: URL?, fassung: String?, edls: [URL], bildrate: FrameRate,
                 transkript: URL?, transkriptStand: Date?, produktion: Produktionsdaten, personen: [Person],
-                spurbelegung: [String: SpurKategorie]) {
+                spurbelegung: [String: SpurKategorie], umbenennungen: [Umbenennung] = []) {
         self.ordner = ordner; self.titel = titel; self.film = film; self.fassung = fassung; self.edls = edls
         self.bildrate = bildrate; self.transkript = transkript; self.transkriptStand = transkriptStand
         self.produktion = produktion; self.personen = personen; self.spurbelegung = spurbelegung
+        self.umbenennungen = umbenennungen
     }
 
     /// Spuren mit einer der Kategorien, z. B. alle Musikspuren
@@ -80,6 +86,6 @@ extension ProjektOrdner {
             edls: fassung?.edlDateien.map { absolut($0) } ?? [],
             bildrate: fassung.flatMap { FrameRate.byLabel($0.bildrate) } ?? .standard,
             transkript: transkript, transkriptStand: stand, produktion: prod.produktion,
-            personen: p.personen, spurbelegung: p.spurbelegung)
+            personen: p.personen, spurbelegung: p.spurbelegung, umbenennungen: p.umbenennungen ?? [])
     }
 }

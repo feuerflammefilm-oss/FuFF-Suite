@@ -71,6 +71,9 @@ final class Store: ObservableObject {
             }
         }
         load()
+        namenStand = Dictionary(transcripts.map { ($0.id, $0.speakerNames) }, uniquingKeysWith: { a, _ in a })
+        // Film-Transkript neu ins Projekt schreiben (Zeiten ab 00:00:00, auch wenn es früher anders geschrieben wurde)
+        for t in transcripts where gehoertZumProjekt(t) { insProjekt(t) }
         if let id = selectedID, transcript(id) == nil, !jobs.contains(where: { $0.id == id }) { selectedID = nil }
     }
 
@@ -227,6 +230,49 @@ final class Store: ObservableObject {
         selectedID = job.id
     }
 
+    // MARK: - Umbenennen von Personen
+
+    /// Sprechernamen beim letzten Abgleich mit dem Projekt
+    private var namenStand: [UUID: [Int: String]] = [:]
+
+    private static func nameTeil(_ s: String) -> String {
+        (s.components(separatedBy: ",").first ?? s).trimmingCharacters(in: .whitespaces)
+    }
+
+    func namensAenderungen() -> [(alt: String, neu: String)] {
+        var out: [(alt: String, neu: String)] = []
+        for t in transcripts {
+            if let vorher = namenStand[t.id] {
+                for (k, v) in vorher {
+                    let alt = Self.nameTeil(v), neu = Self.nameTeil(t.speakerNames[k] ?? "")
+                    if !alt.isEmpty, !neu.isEmpty, alt != neu { out.append((alt, neu)) }
+                }
+            }
+            namenStand[t.id] = t.speakerNames
+        }
+        return out
+    }
+
+    func umbenennen(_ liste: [(alt: String, neu: String)]) {
+        guard !liste.isEmpty else { return }
+        for var t in transcripts {
+            var geaendert = false
+            for (k, v) in t.speakerNames {
+                var n = v.trimmingCharacters(in: .whitespaces)
+                for (alt, neu) in liste where !alt.isEmpty && !neu.isEmpty {
+                    if n.compare(alt, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame { n = neu }
+                    else if n.lowercased().hasPrefix(alt.lowercased() + ",") { n = neu + n.dropFirst(alt.count) }
+                }
+                if n != v.trimmingCharacters(in: .whitespaces) { t.speakerNames[k] = n; geaendert = true }
+            }
+            guard geaendert, let i = transcripts.firstIndex(where: { $0.id == t.id }) else { continue }
+            transcripts[i] = t
+            write(t)
+            insProjekt(t)
+            namenStand[t.id] = t.speakerNames
+        }
+    }
+
     /// Namen für die Sprecher: Personen aus dem Projekt
     var personenNamen: [String] { projekt?.personen ?? [] }
 
@@ -257,14 +303,15 @@ final class Store: ObservableObject {
     /// Sieht nach, ob im Bild ein Timecode mitläuft, und liest ihn dann für jeden Take aus.
     /// Läuft im Hintergrund; ohne Bild oder ohne Timecode passiert nichts.
     func bildTimecodeAutomatisch(_ id: UUID) {
-        guard let t = transcript(id), FileManager.default.fileExists(atPath: t.sourcePath) else { return }
+        // Der Film eines Projekts beginnt immer bei 00:00:00 – dort keinen eingeblendeten Timecode übernehmen
+        guard let t = transcript(id), t.projekt == nil, FileManager.default.fileExists(atPath: t.sourcePath) else { return }
         let url = t.sourceURL
         tcLesen.insert(id)
         Task {
             defer { tcLesen.remove(id) }
             guard await BildTimecode.laeuftMit(url),
                   let anker = try? await BildTimecode.scan(url), !anker.isEmpty,
-                  var neu = transcript(id), neu.startTimecode == nil else { return }
+                  var neu = transcript(id), neu.startTimecode == nil, neu.projekt == nil else { return }
             neu.bildTimecode = anker
             update(neu)
         }

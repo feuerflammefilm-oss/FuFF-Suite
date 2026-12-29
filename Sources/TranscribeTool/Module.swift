@@ -40,6 +40,12 @@ public final class TranscribeModule: ObservableObject {
         store.projekt = projekt
     }
 
+    /// Sprecher, die seit dem letzten Aufruf einen anderen Namen bekommen haben (alt → neu, nur der Name ohne Funktion)
+    public func namensAenderungen() -> [(alt: String, neu: String)] { store.namensAenderungen() }
+
+    /// Personen wurden umbenannt (im Projekt oder in einem anderen Werkzeug): Sprechernamen anpassen
+    public func umbenennen(_ liste: [(alt: String, neu: String)]) { store.umbenennen(liste) }
+
     /// Einträge für das Ablage-Menü
     public var fileCommands: some View {
         Group {

@@ -33,7 +33,13 @@ final class AppModel: ObservableObject {
 
     var hasTranscript: Bool { session.transkript != nil }
     var openCount: Int { blocks.filter { !$0.offen.isEmpty }.count }
-    var personenNamen: [Person] { var seen = Set<String>(); return parsed.personen.filter { seen.insert($0.name).inserted } }
+    /// Personen zur Auswahl: aus dem Projekt (Protagonist/innen) und aus der Insertliste
+    var personenNamen: [Person] {
+        var seen = Set<String>()
+        return (projektPersonen + parsed.personen).filter { !$0.name.isEmpty && seen.insert($0.name.lowercased()).inserted }
+    }
+    /// Protagonist/innen des Projekts
+    @Published var projektPersonen: [Person] = []
 
     init() {
         loading = true

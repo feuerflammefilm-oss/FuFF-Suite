@@ -44,7 +44,9 @@ struct Transcript: Codable, Identifiable, Hashable, Sendable {
     }
 
     /// Zeitangabe für die Anzeige: mit Start-Timecode als hh:mm:ss, sonst wie bisher.
+    /// Das Film-Transkript eines Projekts zählt immer ab Filmbeginn 00:00:00 (kein Timecode aus dem Bild).
     func stamp(_ t: Double) -> String {
+        if projekt != nil { return TimeFormat.hms(t) }
         if let v = timecode(t) { return TimeFormat.hms(v) }
         guard let offset = startTimecode else { return TimeFormat.clock(t) }
         return TimeFormat.hms(t + offset)
