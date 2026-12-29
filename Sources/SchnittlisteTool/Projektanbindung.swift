@@ -32,6 +32,7 @@ extension ProjectStore {
         }
         if project.sources.isEmpty { project.fps = d.bildrate.nominal }
         projektPersonen = d.personen.map(\.name).filter { !$0.isEmpty }
+        projektProtagonisten = d.personen.filter { $0.rolle == .protagonist }.map(\.name).filter { !$0.isEmpty }
         // Umbenannte Personen: alte Namen in den Beschreibungen ersetzen
         if !d.umbenennungen.isEmpty, angewendet["umbenennung"] != d.umbenennungKennung {
             var p = project

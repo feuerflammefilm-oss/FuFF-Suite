@@ -56,8 +56,10 @@ struct SuiteView: View {
             return
         }
         let d = o.daten
-        // Zur Auswahl für die Sprecher nur Protagonist/innen – das Team spricht nicht im Bild
-        let personen = d.personen.filter { $0.rolle == .protagonist }.map(\.name).filter { !$0.isEmpty }
+        // Zur Auswahl für die Sprecher: alle Personen des Projekts – zuerst Protagonist/innen, dann das Team
+        // (auch Regie oder Sprecherin reden im Material)
+        let personen = (d.personen.filter { $0.rolle == .protagonist } + d.personen.filter { $0.rolle == .team })
+            .map(\.name).filter { !$0.isEmpty }
         let store = projekte
         suite.transcribe.verbinde(TranskriptProjekt(
             pfad: o.url.path, titel: d.titel, film: d.film, personen: personen,

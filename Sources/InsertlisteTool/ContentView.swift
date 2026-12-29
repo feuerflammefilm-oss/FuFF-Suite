@@ -166,10 +166,25 @@ struct FilmPane: View {
             Divider()
             HStack {
                 ForEach(InsertArt.allCases) { art in
-                    Button { model.neu(art) } label: {
-                        Label(art.neuLabel, systemImage: art.symbol).frame(maxWidth: .infinity)
+                    if art == .person && !model.projektPersonen.isEmpty {
+                        // Person: gleich aus den Protagonist/innen des Projekts wählen
+                        Menu {
+                            ForEach(model.projektPersonen.indices, id: \.self) { i in
+                                let p = model.projektPersonen[i]
+                                Button(p.funktion.isEmpty ? p.name : "\(p.name) – \(p.funktion)") { model.neuePerson(p.name, p.funktion) }
+                            }
+                            Divider()
+                            Button("Andere Person …") { model.neu(.person) }
+                        } label: {
+                            Label(art.neuLabel, systemImage: art.symbol).frame(maxWidth: .infinity)
+                        }
+                        .help("Neue Person: aus den Protagonist/innen des Projekts wählen oder eine andere eintragen (⌘1)")
+                    } else {
+                        Button { model.neu(art) } label: {
+                            Label(art.neuLabel, systemImage: art.symbol).frame(maxWidth: .infinity)
+                        }
+                        .help("Neuen Eintrag „\(art.label)“ beginnen (⌘\(InsertArt.allCases.firstIndex(of: art)! + 1)) – ausfüllen, an die Stelle fahren, „Jetzt erstellen“")
                     }
-                    .help("Neuen Eintrag „\(art.label)“ beginnen (⌘\(InsertArt.allCases.firstIndex(of: art)! + 1)) – ausfüllen, an die Stelle fahren, „Jetzt erstellen“")
                 }
             }
             Text("← → 1 Sekunde · ↑ ↓ 5 Sekunden · J K L (mehrmals = schneller, beim Tippen mit ⌘) · Leertaste spielt ab · Esc beendet das Tippen")

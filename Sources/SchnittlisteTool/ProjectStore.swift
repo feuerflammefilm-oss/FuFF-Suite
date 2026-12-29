@@ -13,6 +13,8 @@ final class ProjectStore: ObservableObject {
     var angewendet: [String: String] = [:]
     /// Namen der Personen im Projekt – für die Vorschläge beim Tippen der Beschreibung
     var projektPersonen: [String] = []
+    /// Protagonist/innen des Projekts – Vorschläge nach „OT “
+    var projektProtagonisten: [String] = []
     /// Schnitte (Record-In/Out der Bildspuren) aus der EDL der aktuellen Fassung im Projekt –
     /// zum Springen, auch wenn die EDL nicht in Zeilen übernommen wurde
     @Published var projektSchnitte: [Int] = []
@@ -237,8 +239,21 @@ final class ProjectStore: ObservableObject {
 
     /// Vorschläge für das Wort, das gerade getippt wird (Glossar, Sprecher, frühere Beschreibungen).
     func suggestions(for text: String) -> [String] {
-        let word = text.split(separator: " ", omittingEmptySubsequences: false).last.map(String.init) ?? ""
+        let words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        let word = words.last ?? ""
         let trimmed = word.trimmingCharacters(in: CharacterSet(charactersIn: ",/&;()"))
+        // Nach „OT “: Protagonist/innen des Projekts (und wer im Transkript einen Namen hat), auch schon ohne Buchstaben
+        let nachOT = words.count >= 2 && words[words.count - 2].uppercased() == "OT"
+        if nachOT || word.uppercased() == "OT" {
+            var pool = projektProtagonisten
+            pool += transcripts.transcripts.flatMap { t in (t.speakerNames ?? [:]).values }
+                .map { ($0.components(separatedBy: ",").first ?? $0).trimmingCharacters(in: .whitespaces) }
+            var seen = Set<String>()
+            let t = nachOT ? trimmed.lowercased() : ""
+            return pool.filter { !$0.isEmpty && (t.isEmpty || $0.lowercased().hasPrefix(t) && $0.count > t.count) }
+                .filter { seen.insert($0.lowercased()).inserted }
+                .prefix(6).map { $0 }
+        }
         guard trimmed.count >= 2 else { return [] }
         var pool = project.glossary + projektPersonen
         pool += transcripts.transcripts.flatMap { t in (t.speakerNames ?? [:]).values }
@@ -254,6 +269,9 @@ final class ProjectStore: ObservableObject {
 
     /// Ersetzt das angefangene Wort durch den Vorschlag.
     func complete(_ text: String, with suggestion: String) -> String {
+        // „OT“ ohne Leerzeichen: Name dahinter setzen statt „OT“ zu ersetzen
+        let last = text.split(separator: " ", omittingEmptySubsequences: false).last.map(String.init) ?? ""
+        if last.uppercased() == "OT" { return text + " " + suggestion + " " }
         guard let r = text.range(of: " ", options: .backwards) else { return suggestion + " " }
         return String(text[..<r.upperBound]) + suggestion + " "
     }

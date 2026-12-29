@@ -141,7 +141,7 @@ jobs:
             --speichern build/test_nach.fuffinsert --out build/test_nach.docx | tee build/rueck.log
           grep -q "Anna Hubert.*Redaktion: Name: „Anna Huber“ → „Anna Hubert“" build/rueck.log
           grep -q "John Smith.Kurator, Naturhistorisches Museum.*Redaktion: Funktion" build/rueck.log
-          grep -q "10:01:20.Ort.Graz.*Neu in der Rückmeldung" build/rueck.log
+          grep -q "10:01:20.Person.Graz.*Neu in der Rückmeldung" build/rueck.log
           grep -q "Ton: Sam Muster, Lu Neu" build/rueck.log
           grep -q "Abspann geändert" build/rueck.log
           grep -q "2 Einträge geändert · 1 neu" build/rueck.log

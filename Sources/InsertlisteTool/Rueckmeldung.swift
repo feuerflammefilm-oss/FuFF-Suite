@@ -108,7 +108,9 @@ extension InsertProjekt {
     /// Änderungen werden übernommen und je Eintrag beschrieben (`aenderung`), damit man sie prüfen kann.
     /// Ist die Liste leer, wird die Word-Datei einfach übernommen.
     mutating func rueckmeldung(lines: [String]) throws -> Bericht {
-        struct Zeile { var tc: String; var art: InsertArt; var z1: String; var z2: String; var bem: String }
+        // art nil = Liste ohne Spalte „Art“ (Export ab 0.9.2): Art und Bemerkung bleiben wie in der eigenen Liste
+        struct Zeile { var tc: String; var art: InsertArt?; var z1: String; var z2: String; var bem: String? }
+        var mitArt = true
         var zeilen: [Zeile] = []
         var abspannZeilen: [String] = []
         var abspannTCText: String?
@@ -130,13 +132,22 @@ extension InsertProjekt {
                 }
                 continue
             }
-            if c.count >= 3, c[0].lowercased() == "timecode" { tabelleGefunden = true; continue }
-            guard c.count >= 3, let art = InsertArt.from(c[1]) else { continue }
+            if c.count >= 2, c[0].lowercased() == "timecode" {
+                tabelleGefunden = true
+                mitArt = c[1].lowercased() == "art"
+                continue
+            }
             guard c[0].isEmpty || TCFormat.parse(c[0], rate: rate) != nil else { continue }
-            zeilen.append(Zeile(tc: c[0], art: art, z1: c[2], z2: c.count > 3 ? c[3] : "", bem: c.count > 4 ? c[4] : ""))
+            if mitArt {
+                guard c.count >= 3, let art = InsertArt.from(c[1]) else { continue }
+                zeilen.append(Zeile(tc: c[0], art: art, z1: c[2], z2: c.count > 3 ? c[3] : "", bem: c.count > 4 ? c[4] : ""))
+            } else {
+                guard tabelleGefunden, c.count >= 2, !(c[0].isEmpty && c[1].isEmpty) else { continue }
+                zeilen.append(Zeile(tc: c[0], art: nil, z1: c[1], z2: c.count > 2 ? c[2] : "", bem: nil))
+            }
         }
         guard tabelleGefunden || !zeilen.isEmpty else {
-            throw TranscriptError.format("In der Word-Datei wurde keine Insertliste gefunden (Tabelle „Timecode | Art | …“).")
+            throw TranscriptError.format("In der Word-Datei wurde keine Insertliste gefunden (Tabelle „Timecode | Name / Titel / Ort | …“).")
         }
 
         var b = Bericht()
@@ -148,8 +159,8 @@ extension InsertProjekt {
         } else {
             var benutzt = Set<Insert.ID>()
             for z in zeilen {
-                let kandidat = alt.first { !benutzt.contains($0.id) && $0.art == z.art && tcString($0.tc) == z.tc }
-                    ?? alt.first { !benutzt.contains($0.id) && $0.art == z.art && $0.zeile1 == z.z1 }
+                let kandidat = alt.first { !benutzt.contains($0.id) && (z.art == nil || $0.art == z.art) && tcString($0.tc) == z.tc }
+                    ?? alt.first { !benutzt.contains($0.id) && (z.art == nil || $0.art == z.art) && $0.zeile1 == z.z1 }
                     ?? alt.first { !benutzt.contains($0.id) && $0.zeile1 == z.z1 && $0.zeile2 == z.z2 }
                 if let k = kandidat { benutzt.insert(k.id) }
                 paare.append((z, kandidat?.id))
@@ -159,7 +170,7 @@ extension InsertProjekt {
         for (z, id) in paare {
             let neuTC: Int? = z.tc.isEmpty ? nil : parseTC(z.tc)
             guard let id, let i = inserts.firstIndex(where: { $0.id == id }) else {
-                var e = Insert(art: z.art, tc: neuTC, zeile1: z.z1, zeile2: z.z2, bemerkung: z.bem)
+                var e = Insert(art: z.art ?? .person, tc: neuTC, zeile1: z.z1, zeile2: z.z2, bemerkung: z.bem ?? "")
                 if !leer { e.aenderung = "Neu in der Rückmeldung der Redaktion"; b.neu += 1 }
                 inserts.append(e)
                 continue
@@ -172,10 +183,10 @@ extension InsertProjekt {
             }
             vgl("Timecode", tcString(e.tc), z.tc)
             if tcString(e.tc) != z.tc { e.tc = neuTC }
-            if e.art != z.art { d.append("Art: \(e.art.label) → \(z.art.label)"); e.art = z.art }
+            if let a = z.art, e.art != a { d.append("Art: \(e.art.label) → \(a.label)"); e.art = a }
             vgl(e.art.feld1, e.zeile1, z.z1); e.zeile1 = z.z1
             vgl(e.art.feld2, e.zeile2, z.z2); e.zeile2 = z.z2
-            vgl("Bemerkung", e.bemerkung, z.bem); e.bemerkung = z.bem
+            if let bem = z.bem { vgl("Bemerkung", e.bemerkung, bem); e.bemerkung = bem }
             if !d.isEmpty { e.aenderung = "Redaktion: " + d.joined(separator: " · "); b.geaendert += 1 }
             inserts[i] = e
         }

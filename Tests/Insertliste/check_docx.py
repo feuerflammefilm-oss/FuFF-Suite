@@ -22,21 +22,23 @@ rows = [[c.text for c in r.cells] for r in t.rows]
 for r in rows:
     print(" | ".join(r))
 want = [
-    ["Timecode", "Art", "Name / Titel / Ort", "Funktion / Zusatz", "Bemerkung"],
-    ["10:00:00", "Titel", "Die Inventur", "Ein Film von Testautor", ""],
-    ["10:00:05", "Credit", "Ein Film von", "Testautor", ""],
-    ["10:00:09", "Person", "Anna Huber", "Entomologin", ""],
-    ["10:00:20", "Ort", "Wien", "Naturhistorisches Museum", ""],
-    ["10:00:40", "Person", "John Smith", "Kurator", ""],
-    ["10:01:05", "Person", "Erika Beispiel", "", "Schreibweise prüfen"],
+    ["Timecode", "Name / Titel / Ort", "Funktion / Zusatz"],
+    ["10:00:00", "Die Inventur", "Ein Film von Testautor"],
+    ["10:00:05", "Ein Film von", "Testautor"],
+    ["10:00:09", "Anna Huber", "Entomologin"],
+    ["10:00:20", "Wien", "Naturhistorisches Museum"],
+    ["10:00:40", "John Smith", "Kurator"],
+    ["10:01:05", "Erika Beispiel", ""],
 ]
 if rows != want:
     fehler.append(f"Tabelle stimmt nicht:\n{rows}\nerwartet:\n{want}")
 
-# Gleiche Logik wie die FuFF Dialogliste: Zellen mit Tab getrennt, Timecode vorne, Art in Spalte 2
+# Für den Sender ohne interne Spalten
+if "Art" in rows[0] or "Bemerkung" in rows[0]:
+    fehler.append("Spalte Art oder Bemerkung im Export")
 for r in rows[1:]:
-    if r[1] == "Person" and not r[2]:
-        fehler.append("Person ohne Namen")
+    if not r[1]:
+        fehler.append("Eintrag ohne Namen")
 
 if fehler:
     print("\nFEHLER:\n" + "\n".join(fehler))

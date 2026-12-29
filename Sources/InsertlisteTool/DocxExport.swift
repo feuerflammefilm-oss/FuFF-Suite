@@ -3,8 +3,8 @@ import Foundation
 
 /// Insertliste als Word-Datei für den Sender (zur Kontrolle der Schreibweisen):
 /// A4, Calibri 11, Kopf (Titel, „Insertliste“, Produktionsdaten, Länge), dann Tabelle
-/// Timecode | Art | Name / Titel / Ort | Funktion / Zusatz (| Bemerkung).
-/// Die FuFF Dialogliste liest diese Tabelle wieder ein (Timecode in der ersten Spalte, Art in der zweiten).
+/// Timecode | Name / Titel / Ort | Funktion / Zusatz.
+/// Die FuFF Dialogliste liest diese Tabelle wieder ein (Timecode in der ersten Spalte, dann Name und Funktion).
 enum DocxExport {
     static func x(_ s: String) -> String {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
@@ -48,8 +48,8 @@ enum DocxExport {
         body += para("", after: 120)
 
         let liste = projekt.sortiert.filter { !$0.isEmpty }
-        let mitBemerkung = liste.contains { !$0.bemerkung.trimmingCharacters(in: .whitespaces).isEmpty }
-        let cols = mitBemerkung ? [1700, 900, 2700, 2700, 1640] : [1700, 1000, 3460, 3480]
+        // Für den Sender: Timecode, Name/Titel/Ort, Funktion/Zusatz – Art und Bemerkung bleiben intern
+        let cols = [1700, 3970, 3970]
         let border = ["top", "left", "bottom", "right", "insideH", "insideV"]
             .map { "<w:\($0) w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"999999\"/>" }.joined()
         var tbl = """
@@ -61,18 +61,15 @@ enum DocxExport {
         func cell(_ w: Int, _ content: String, shade: Bool = false) -> String {
             "<w:tc><w:tcPr><w:tcW w:w=\"\(w)\" w:type=\"dxa\"/>\(shade ? "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"E7E6E6\"/>" : "")</w:tcPr>\(para(content, after: 0))</w:tc>"
         }
-        var head = ["Timecode", "Art", "Name / Titel / Ort", "Funktion / Zusatz"]
-        if mitBemerkung { head.append("Bemerkung") }
+        let head = ["Timecode", "Name / Titel / Ort", "Funktion / Zusatz"]
         tbl += "<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>"
             + zip(cols, head).map { cell($0, run($1, bold: true), shade: true) }.joined() + "</w:tr>"
         for e in liste {
-            var cells = [
+            let cells = [
                 cell(cols[0], run(projekt.tcString(e.tc))),
-                cell(cols[1], run(e.art.label)),
-                cell(cols[2], run(e.zeile1, bold: e.art == .person)),
-                cell(cols[3], run(e.zeile2)),
+                cell(cols[1], run(e.zeile1, bold: e.art == .person)),
+                cell(cols[2], run(e.zeile2)),
             ]
-            if mitBemerkung { cells.append(cell(cols[4], run(e.bemerkung, italic: true))) }
             tbl += "<w:tr><w:trPr><w:cantSplit/></w:trPr>" + cells.joined() + "</w:tr>"
         }
         tbl += "</w:tbl>"

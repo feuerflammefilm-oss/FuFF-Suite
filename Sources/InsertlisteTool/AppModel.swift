@@ -125,6 +125,14 @@ final class AppModel: ObservableObject {
         focusRequest += 1
     }
 
+    /// Neue Person aus dem Projekt: Name und Funktion sind schon ausgefüllt – an die Stelle fahren, „Jetzt erstellen“.
+    func neuePerson(_ name: String, _ funktion: String) {
+        selection = []
+        entwurf = Insert(art: .person, zeile1: name, zeile2: funktion)
+        focusPending = true
+        focusRequest += 1
+    }
+
     var kannErstellen: Bool { !entwurf.isEmpty }
 
     /// Entwurf mit dem aktuellen Timecode in die Liste übernehmen.
