@@ -2,8 +2,6 @@ name: App bauen
 
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -24,8 +22,8 @@ jobs:
 
       - name: App bauen
         run: |
-          # Ein Tag wie v0.9 ergibt eine Version 0.9, sonst 0.1.<Build>
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.1.${{ github.run_number }}"; fi
+          # Versionsnummer steht in der Datei VERSION (z. B. 0.9)
+          V="$(tr -d '[:space:]' < VERSION)"
           VERSION="$V" BUILD="${{ github.run_number }}" scripts/build_app.sh
 
       - name: Kurztest FFmpeg (Convert)
@@ -236,16 +234,17 @@ jobs:
             --title "FuFF Tools – Entwicklungsstand (Build ${{ github.run_number }})" \
             --notes "Automatisch gebaut aus dem aktuellen Entwicklungsstand, ungeprüft. Die geprüften Versionen stehen unter den Releases mit Nummer. ZIP laden, entpacken, App in den Programme-Ordner ziehen. Läuft ab macOS 14 (Sonoma) auf Apple Silicon und Intel."
 
-      # Ein Tag wie v0.9 wird als eigene, feste Version veröffentlicht (Text: docs/release-<Tag>.md).
+      # Gibt es zur Nummer in VERSION noch kein Release, legt der Build auf main es an
+      # (Tag v<Nummer>, Text aus docs/release-v<Nummer>.md) und markiert es als neueste Version.
       - name: Feste Version veröffentlichen
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="$(tr -d '[:space:]' < VERSION)"; TAG="v$V"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon"; exit 0; fi
           cp build/FuFF-Tools.zip "build/FuFF-Tools-$V.zip"
-          NOTES="docs/release-$GITHUB_REF_NAME.md"
+          NOTES="docs/release-$TAG.md"
           [ -f "$NOTES" ] || { echo "Gratis-Testversion von Feuer und Flamme Film." > build/notes.md; NOTES=build/notes.md; }
-          gh release delete "$GITHUB_REF_NAME" --yes || true
-          gh release create "$GITHUB_REF_NAME" "build/FuFF-Tools-$V.zip" \
+          gh release create "$TAG" "build/FuFF-Tools-$V.zip" --target "$GITHUB_SHA" \
             --title "FuFF Tools $V" --notes-file "$NOTES" --latest
