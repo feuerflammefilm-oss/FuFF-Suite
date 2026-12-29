@@ -22,9 +22,15 @@ Transkribieren auf Intel-Macs geht, ist aber deutlich langsamer als auf Apple Si
 
 ## Installieren
 
-1. Unter **Releases → „latest“** `FuFF-Tools.zip` herunterladen.
+FuFF Tools ist gratis. Es kommt von [Feuer und Flamme Film](https://github.com/feuerflammefilm-oss).
+
+1. Unter **Releases** die neueste Version öffnen, zurzeit **FuFF Tools 0.9**, und `FuFF-Tools-0.9.zip` herunterladen.
 2. Entpacken und **FuFF Tools.app** in **Programme** ziehen.
-3. Erster Start: **Rechtsklick → Öffnen**, oder **Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“**.
+3. Beim ersten Start meldet macOS, dass die App nicht von einem verifizierten Entwickler stammt.
+   **Fertig** klicken, dann **Systemeinstellungen → Datenschutz & Sicherheit** ganz nach unten scrollen,
+   bei FuFF Tools **„Dennoch öffnen“** klicken und bestätigen. Das ist nur einmal nötig.
+
+Das Release **„latest“** ist der laufende Entwicklungsstand: neuer, aber ungeprüft.
 
 Transkripte, Sicherungen und gemerkte Daten liegen weiter an denselben Stellen wie bei den Einzel-Apps
 (`~/Library/Application Support/…`), FuFF Tools findet sie also wieder.

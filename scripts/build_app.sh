@@ -9,6 +9,7 @@ EXE="FuFFSuite"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"
 VERSION="${VERSION:-0.1.0}"
+BUILD="${BUILD:-$VERSION}"
 
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR/ffmpeg"
@@ -47,7 +48,7 @@ cp Resources/Logo.png "$APP/Contents/Resources/SuiteLogo.png"
 for icon in Resources/Icons/*.png; do
   cp "$icon" "$APP/Contents/Resources/Tool-$(basename "$icon")"
 done
-sed "s/__VERSION__/$VERSION/g" Resources/Info.plist > "$APP/Contents/Info.plist"
+sed -e "s/__VERSION__/$VERSION/g" -e "s/__BUILD__/$BUILD/g" Resources/Info.plist > "$APP/Contents/Info.plist"
 
 echo "==> App-Icon erzeugen"
 ICONSET="$BUILD_DIR/AppIcon.iconset"
